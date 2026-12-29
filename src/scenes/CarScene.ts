@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bestLine, recordBest } from '../core/best';
+import { browserStorage } from '../browserStorage';
 import { fadeOutMusic, playMusic, playSfx } from '../audio/bus';
 import { intersects, rectAt } from '../core/collision';
 import type { Rect } from '../core/collision';
@@ -682,12 +684,13 @@ export class CarScene extends Phaser.Scene {
       ease: 'Quad.easeOut',
     });
 
+    const best = bestLine(recordBest(browserStorage(), 'car', getDistanceValue(this.distanceState)), ' m');
     this.time.delayedCall(360, () => {
       if (this.state !== 'gameOver') {
         return;
       }
       this.overlayShown = true;
-      this.overlay.show('CRASHED', 'Distance', `${getDistanceValue(this.distanceState)} m`);
+      this.overlay.show('CRASHED', 'Distance', `${getDistanceValue(this.distanceState)} m`, best);
     });
   }
 }

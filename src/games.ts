@@ -1,3 +1,4 @@
+import type { BestGame } from './core/best';
 import { PALETTE } from './ui/theme';
 
 export type GameIcon = 'ship' | 'car' | 'fish' | 'bobber' | 'sigil';
@@ -10,6 +11,7 @@ export interface GameEntry {
   /** Highlight colour for the menu card and for the game's own HUD. */
   accent: number;
   icon: GameIcon;
+  best?: { game: BestGame; unit: string };
 }
 
 export const GAMES: GameEntry[] = [
@@ -19,6 +21,7 @@ export const GAMES: GameEntry[] = [
     sceneKey: 'GameScene',
     accent: PALETTE.cyan,
     icon: 'ship',
+    best: { game: 'dodger', unit: '' },
   },
   {
     title: 'Car Racer',
@@ -26,6 +29,7 @@ export const GAMES: GameEntry[] = [
     sceneKey: 'CarScene',
     accent: PALETTE.amber,
     icon: 'car',
+    best: { game: 'car', unit: ' m' },
   },
   {
     title: 'Fish Catch',
@@ -33,6 +37,7 @@ export const GAMES: GameEntry[] = [
     sceneKey: 'FishScene',
     accent: PALETTE.mint,
     icon: 'fish',
+    best: { game: 'fish', unit: '' },
   },
   {
     title: 'Big Bite',
@@ -40,6 +45,7 @@ export const GAMES: GameEntry[] = [
     sceneKey: 'BiteScene',
     accent: PALETTE.violet,
     icon: 'bobber',
+    best: { game: 'bite', unit: '' },
   },
   {
     title: 'Sigil',

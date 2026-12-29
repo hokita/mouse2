@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bestLine, recordBest } from '../core/best';
+import { browserStorage } from '../browserStorage';
 import { fadeOutMusic, playMusic, playSfx } from '../audio/bus';
 import { CATCH_POINTS } from '../core/haul';
 import type { CatchRarity } from '../core/haul';
@@ -1219,12 +1221,13 @@ export class BiteScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.bobber);
     this.parkBobber();
 
+    const best = bestLine(recordBest(browserStorage(), 'bite', getScoreValue(this.scoreState)), '');
     this.time.delayedCall(420, () => {
       if (this.phase !== 'done') {
         return;
       }
       this.overlayShown = true;
-      this.overlay.show('HAUL IN!', 'Score', `${getScoreValue(this.scoreState)}`);
+      this.overlay.show('HAUL IN!', 'Score', `${getScoreValue(this.scoreState)}`, best);
     });
   }
 
