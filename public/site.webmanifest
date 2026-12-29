@@ -1,7 +1,7 @@
 {
   "name": "mouse2",
   "short_name": "mouse2",
-  "description": "Two small games. One thumb.",
+  "description": "Five small games. One thumb.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

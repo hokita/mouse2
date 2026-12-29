@@ -4,7 +4,7 @@
 
 mouse2 is currently a local-only Vite + Phaser static build with no deployment target. This spec sets up a Google Cloud environment for it — a dedicated GCP project with Firebase Hosting serving the built game, deployed automatically by GitHub Actions on push to `main`.
 
-The pattern is deliberately borrowed from the `corgi` repository (see [`docs/superpowers/spec.md`](../spec.md) for the reference notes, and `corgi`'s `docs/superpowers/specs/2026-06-24-github-actions-cicd-design.md` for the original WIF script), scaled down to what mouse2 actually needs: a pure static frontend with no backend, auth, or database.
+The pattern is deliberately borrowed from the `corgi` repository (see `corgi`'s `docs/superpowers/specs/2026-06-24-github-actions-cicd-design.md` for the original WIF script), scaled down to what mouse2 actually needs: a pure static frontend with no backend, auth, or database.
 
 ## Approach
 

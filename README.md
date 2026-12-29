@@ -1,1 +1,33 @@
 # mouse2
+
+Five small portrait games for a phone, played with one thumb: Dodger, Car Racer, Fish Catch, Big Bite and Sigil.
+
+Play it at <https://mouse2-0357d0.web.app>.
+
+## Run it
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install dependencies (pnpm version pinned in `package.json`) |
+| `pnpm dev` | Start the Vite dev server |
+| `pnpm test` | Run the Vitest suite |
+| `pnpm build` | Typecheck with `tsc --noEmit`, then build to `dist/` |
+
+## How it is built
+
+Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrait frame scaled to fit the screen. Every sprite is drawn at runtime and every sound is synthesised, so there are no image or audio assets.
+
+| Folder | Holds |
+|---|---|
+| `src/core` | Game rules as pure functions, with their tests |
+| `src/scenes` | One Phaser scene per screen |
+| `src/ui` | Shared widgets, theme and drawn textures |
+| `src/audio` | Synthesised music and sound effects |
+
+## Deploy
+
+A push to `main` that touches `src/`, `public/` or build config runs `.github/workflows/deploy.yml`: install, test, build, then deploy to Firebase Hosting site `mouse2-0357d0` (project `mouse2-game`), authenticated through Workload Identity Federation.
+
+## Docs
+
+Designs are in `docs/superpowers/specs`, implementation plans in `docs/superpowers/plans`. The portrait design of 2026-08-10 replaced the first dodger design of 2026-08-03 and the landscape design of 2026-08-08; those two, and their plans, are kept as history only.
