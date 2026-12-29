@@ -33,6 +33,8 @@ const CARD_WIDTH = 350;
 const CARD_HEIGHT = 90;
 const CARD_SPACING = 13;
 const FIRST_CARD_Y = 366;
+const TWO_ROWS = { title: -14, tagline: 13, best: 0 };
+const THREE_ROWS = { title: -22, tagline: 2, best: 23 };
 
 export class MenuScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -165,21 +167,23 @@ export class MenuScene extends Phaser.Scene {
 
     const icon = this.createIcon(game.icon).setPosition(-halfW + 50, 0);
 
+    const best = game.best ? readBest(browserStorage(), game.best.game) : null;
+    const rows = best === null ? TWO_ROWS : THREE_ROWS;
+
     const title = this.add
-      .text(-halfW + 100, -14, game.title, displayStyle(24))
+      .text(-halfW + 100, rows.title, game.title, displayStyle(24))
       .setOrigin(0, 0.5);
     const tagline = this.add
-      .text(-halfW + 100, 13, game.tagline, bodyStyle(12.5))
+      .text(-halfW + 100, rows.tagline, game.tagline, bodyStyle(12.5))
       .setOrigin(0, 0.5);
 
     const chevron = this.add
       .text(halfW - 24, 0, '▶', displayStyle(16, game.accent))
       .setOrigin(0.5, 0.5);
 
-    const best = game.best ? readBest(browserStorage(), game.best.game) : null;
     const bestText = this.add
-      .text(halfW - 44, -14, best === null ? '' : `BEST ${best}${game.best?.unit ?? ''}`, labelStyle(11, game.accent))
-      .setOrigin(1, 0.5);
+      .text(-halfW + 100, rows.best, best === null ? '' : `BEST ${best}${game.best?.unit ?? ''}`, labelStyle(11, game.accent))
+      .setOrigin(0, 0.5);
     bestText.setLetterSpacing(1.5);
 
     card.add([glow, bg, plate, icon, title, tagline, chevron, bestText]);
