@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bestLine, recordBest } from '../core/best';
+import { browserStorage } from '../browserStorage';
 import { fadeOutMusic, playMusic, playSfx } from '../audio/bus';
 import { intersects, rectAt } from '../core/collision';
 import type { Rect } from '../core/collision';
@@ -667,12 +669,13 @@ export class FishScene extends Phaser.Scene {
 
     this.cameras.main.flash(200, 94, 242, 168);
 
+    const best = bestLine(recordBest(browserStorage(), 'fish', getScoreValue(this.scoreState)), '');
     this.time.delayedCall(420, () => {
       if (this.state !== 'timeUp') {
         return;
       }
       this.overlayShown = true;
-      this.overlay.show('TIME UP!', 'Score', `${getScoreValue(this.scoreState)}`);
+      this.overlay.show('TIME UP!', 'Score', `${getScoreValue(this.scoreState)}`, best);
     });
   }
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MUSIC, musicLengthSec, renderMusic } from './music';
 import type { MusicName } from './music';
 import { readMuted, writeMuted } from './preference';
-import type { MuteStorage } from './preference';
+import { browserStorage } from '../browserStorage';
 import { SFX } from './sfx';
 import type { SfxName } from './sfx';
 import { renderBuffer } from './synth';
@@ -34,20 +34,12 @@ let pending: { scene: Phaser.Scene; name: MusicName } | null = null;
 // rendering track doesn't kick off a redundant OfflineAudioContext render.
 const musicRendering = new Set<MusicName>();
 
-function storage(): MuteStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export function initAudio(target: Phaser.Game): void {
   game = target;
 
   // Read the preference before the capability check: even with no audio to
   // mute, the chip should show what the player last chose.
-  muted = readMuted(storage());
+  muted = readMuted(browserStorage());
   target.sound.mute = muted;
 
   if (
@@ -224,7 +216,7 @@ export function setMuted(next: boolean): void {
   if (game !== null) {
     game.sound.mute = next;
   }
-  writeMuted(storage(), next);
+  writeMuted(browserStorage(), next);
   for (const listener of listeners) {
     listener(next);
   }

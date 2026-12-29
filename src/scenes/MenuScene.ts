@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { readBest } from '../core/best';
+import { browserStorage } from '../browserStorage';
 import { playMusic, playSfx } from '../audio/bus';
 import { WIDTH, HEIGHT } from '../gameConfig';
 import { GAMES } from '../games';
@@ -174,7 +176,13 @@ export class MenuScene extends Phaser.Scene {
       .text(halfW - 24, 0, '▶', displayStyle(16, game.accent))
       .setOrigin(0.5, 0.5);
 
-    card.add([glow, bg, plate, icon, title, tagline, chevron]);
+    const best = game.best ? readBest(browserStorage(), game.best.game) : null;
+    const bestText = this.add
+      .text(halfW - 44, -14, best === null ? '' : `BEST ${best}${game.best?.unit ?? ''}`, labelStyle(11, game.accent))
+      .setOrigin(1, 0.5);
+    bestText.setLetterSpacing(1.5);
+
+    card.add([glow, bg, plate, icon, title, tagline, chevron, bestText]);
     card.setSize(CARD_WIDTH, CARD_HEIGHT);
     card.setInteractive(containerHitArea(CARD_WIDTH, CARD_HEIGHT));
 

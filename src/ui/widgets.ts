@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { isMuted, onMuteChange, playSfx, setMuted } from '../audio/bus';
+import type { BestLine } from '../core/best';
 import { WIDTH, HEIGHT } from '../gameConfig';
 import { PALETTE, RADIUS, displayStyle, labelStyle, shade } from './theme';
 import { TEX, ensureFxTextures, ensureGradient, ensureStarTextures } from './textures';
@@ -486,7 +487,7 @@ export function containerHitArea(width: number, height: number): Phaser.Types.In
 }
 
 export interface GameOverOverlay {
-  show(title: string, statLabel: string, statValue: string): void;
+  show(title: string, statLabel: string, statValue: string, best: BestLine): void;
   hide(): void;
 }
 
@@ -507,7 +508,7 @@ export function createGameOverOverlay(scene: Phaser.Scene, options: GameOverOpti
   ensureFxTextures(scene);
 
   const CARD_W = 330;
-  const CARD_H = 340;
+  const CARD_H = 360;
 
   const root = scene.add.container(0, 0).setDepth(DEPTH.overlay).setVisible(false);
 
@@ -541,17 +542,28 @@ export function createGameOverOverlay(scene: Phaser.Scene, options: GameOverOpti
 
   // 34px keeps the longest title the games use ('GAME OVER') clear of the
   // card's rounded corners.
-  const title = scene.add.text(0, -112, '', displayStyle(34)).setOrigin(0.5, 0.5);
+  const title = scene.add.text(0, -118, '', displayStyle(34)).setOrigin(0.5, 0.5);
   title.setLetterSpacing(2);
 
-  const statLabel = scene.add.text(0, -44, '', labelStyle(12)).setOrigin(0.5, 0.5);
+  const statLabel = scene.add.text(0, -62, '', labelStyle(12)).setOrigin(0.5, 0.5);
   statLabel.setLetterSpacing(3);
 
-  const statValue = scene.add.text(0, -6, '', displayStyle(46, accent)).setOrigin(0.5, 0.5);
+  const statValue = scene.add.text(0, -26, '', displayStyle(46, accent)).setOrigin(0.5, 0.5);
+
+  const bestValue = scene.add.text(0, 16, '', labelStyle(13)).setOrigin(0.5, 0.5);
+  bestValue.setLetterSpacing(2);
+
+  const newBestLabel = scene.add.text(0, 0, 'NEW BEST', displayStyle(13, PALETTE.skyTop)).setOrigin(0.5, 0.5);
+  newBestLabel.setLetterSpacing(2);
+  const newBestWidth = newBestLabel.width + 24;
+  const newBestPill = scene.add.graphics();
+  newBestPill.fillStyle(accent, 1);
+  newBestPill.fillRoundedRect(-newBestWidth / 2, -RADIUS.pill, newBestWidth, RADIUS.pill * 2, RADIUS.pill);
+  const newBest = scene.add.container(0, 16, [newBestPill, newBestLabel]);
 
   const restart = createButton(scene, {
     x: 0,
-    y: 60,
+    y: 74,
     width: 250,
     height: 56,
     label: restartLabel,
@@ -563,7 +575,7 @@ export function createGameOverOverlay(scene: Phaser.Scene, options: GameOverOpti
 
   const menu = createButton(scene, {
     x: 0,
-    y: 128,
+    y: 138,
     width: 250,
     height: 52,
     label: 'MENU',
@@ -573,14 +585,16 @@ export function createGameOverOverlay(scene: Phaser.Scene, options: GameOverOpti
     isArmed,
   });
 
-  card.add([glow, panel, title, statLabel, statValue, restart, menu]);
+  card.add([glow, panel, title, statLabel, statValue, bestValue, newBest, restart, menu]);
   root.add([scrim, card]);
 
   return {
-    show(titleText: string, statLabelText: string, statValueText: string): void {
+    show(titleText: string, statLabelText: string, statValueText: string, best: BestLine): void {
       title.setText(titleText);
       statLabel.setText(statLabelText.toUpperCase());
       statValue.setText(statValueText);
+      bestValue.setText(`BEST  ${best.text}`).setVisible(!best.isNew);
+      newBest.setVisible(best.isNew);
       root.setVisible(true);
       root.setAlpha(0);
       card.setScale(0.9);

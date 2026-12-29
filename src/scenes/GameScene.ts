@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { bestLine, recordBest } from '../core/best';
+import { browserStorage } from '../browserStorage';
 import { fadeOutMusic, playMusic, playSfx } from '../audio/bus';
 import { createScore, addPoints, getScoreValue } from '../core/score';
 import type { ScoreState } from '../core/score';
@@ -829,12 +831,13 @@ export class GameScene extends Phaser.Scene {
     this.playerFloor = PLAYER_MIN_Y;
 
     // Let the explosion read before the card covers it, as GAME OVER does.
+    const best = bestLine(recordBest(browserStorage(), 'dodger', getScoreValue(this.scoreState)), '');
     this.time.delayedCall(700, () => {
       if (this.state !== 'won') {
         return;
       }
       this.overlayShown = true;
-      this.overlay.show('YOU WIN', 'Score', `${getScoreValue(this.scoreState)}`);
+      this.overlay.show('YOU WIN', 'Score', `${getScoreValue(this.scoreState)}`, best);
     });
   }
 
@@ -862,12 +865,13 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.flash(160, 69, 224, 255);
 
     // Let the explosion read before the card covers it.
+    const best = bestLine(recordBest(browserStorage(), 'dodger', getScoreValue(this.scoreState)), '');
     this.time.delayedCall(320, () => {
       if (this.state !== 'gameOver') {
         return;
       }
       this.overlayShown = true;
-      this.overlay.show('GAME OVER', 'Score', `${getScoreValue(this.scoreState)}`);
+      this.overlay.show('GAME OVER', 'Score', `${getScoreValue(this.scoreState)}`, best);
     });
   }
 }
