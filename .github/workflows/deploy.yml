@@ -10,7 +10,6 @@ on:
       - 'index.html'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
       - 'vite.config.ts'
       - 'tsconfig.json'
       - 'firebase.json'
