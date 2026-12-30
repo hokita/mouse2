@@ -17,7 +17,7 @@ Built and checked with Blender 5.3.1. `pnpm test` checks each GLB against its tr
 
 ## Sprite sheets
 
-A game's bake script builds its models with `common.py`, poses and lights them with `sprites/stage.py`, renders each frame to PNG, and packs the frames with `sprites/atlas.py` into `src/assets/sprites/<name>.webp` plus a Phaser JSON-hash atlas `<name>.json`.
+A game's bake script puts `art/` on `sys.path` (`from sprites import atlas, stage`), builds its models with `common.py`, poses and lights them with `sprites/stage.py`, renders each frame to PNG, and packs the frames with `sprites/atlas.py` into `src/assets/sprites/<name>.webp` plus a Phaser JSON-hash atlas `<name>.json`.
 
 | Module | What it does |
 |---|---|
@@ -25,7 +25,7 @@ A game's bake script builds its models with `common.py`, poses and lights them w
 | `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON |
 | `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
 
-Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -p 'test_*.py'` tests the packing; CI runs it.
+Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -t art` tests the packing; CI runs it.
 
 ## Sources and licences
 

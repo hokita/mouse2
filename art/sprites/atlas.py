@@ -1,14 +1,10 @@
 import json
-import sys
-from pathlib import Path
 
 import bpy
+import common
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import common
-from layout import atlas_document, shelf_layout
+from sprites.layout import atlas_document, shelf_layout
 
 SPRITES = common.REPO / "src/assets/sprites"
 WEBP_QUALITY = 88

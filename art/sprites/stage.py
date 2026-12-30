@@ -1,14 +1,9 @@
 import math
-import sys
-from pathlib import Path
 
 import bpy
+import common
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Euler, Vector
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import common
 
 FIT_MARGIN = 0.03
 

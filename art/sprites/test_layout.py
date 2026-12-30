@@ -1,6 +1,6 @@
 import unittest
 
-from layout import PADDING, atlas_document, shelf_layout
+from sprites.layout import PADDING, atlas_document, shelf_layout
 
 
 class ShelfLayoutTest(unittest.TestCase):
