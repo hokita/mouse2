@@ -4,7 +4,7 @@ import bpy
 import common
 import numpy as np
 
-from sprites.layout import atlas_document, shelf_layout
+from sprites.layout import MAX_WIDTH, atlas_document, shelf_layout
 
 SPRITES = common.REPO / "src/assets/sprites"
 WEBP_QUALITY = 88
@@ -31,9 +31,9 @@ def write_webp(sheet, path):
     bpy.data.images.remove(image)
 
 
-def pack(frames, name, out_dir=SPRITES):
+def pack(frames, name, out_dir=SPRITES, max_width=MAX_WIDTH):
     tiles = [(frame_name, load_rgba(path)) for frame_name, path in frames]
-    places, width, height = shelf_layout([(tile.shape[1], tile.shape[0]) for _, tile in tiles])
+    places, width, height = shelf_layout([(tile.shape[1], tile.shape[0]) for _, tile in tiles], max_width)
     sheet = np.zeros((height, width, 4), dtype=np.float32)
     rects = {}
     for (frame_name, tile), (x, y) in zip(tiles, places):

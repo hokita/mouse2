@@ -7,10 +7,11 @@ import { DEPTH } from '../../ui/widgets';
 import {
   PIP,
   ensureGuardGlyph,
-  ensureHeroFace,
   ensureStatusPip,
   statusColor,
 } from '../../ui/questTextures';
+import { heroFrame } from '../../ui/sigilFrames';
+import { SIGIL_HEROES } from '../../ui/sigilSprites';
 import { createLevelBadge } from './levelBadge';
 import type { LevelBadge } from './levelBadge';
 import { WIDTH } from '../../gameConfig';
@@ -121,7 +122,7 @@ export function createPartyBar(
     // multiply skin, hair and eyes down to one wash. It is the only thing on
     // this row that does not take the run's accent colour.
     const face = scene.add
-      .image(SIGIL_X, 0, ensureHeroFace(scene, def.id))
+      .image(SIGIL_X, 0, SIGIL_HEROES, heroFrame(def.id))
       .setDisplaySize(FACE_SIZE, FACE_SIZE);
 
     const bar = scene.add.graphics();

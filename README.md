@@ -15,7 +15,7 @@ Play it at <https://mouse2-0357d0.web.app>.
 
 ## How it is built
 
-Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrait frame scaled to fit the screen. Dodger's ship, hazard crystals and boss are 3D models built by Blender scripts in `art/` and rendered with three.js. Car Racer's cars and palms are Blender models baked into a sprite sheet (`src/assets/sprites/car.webp`), and so are Fish Catch and Big Bite's fish, tin can, lily pads and reeds. Every other sprite is drawn at runtime, and every sound is synthesised.
+Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrait frame scaled to fit the screen. Dodger's ship, hazard crystals and boss are 3D models built by Blender scripts in `art/` and rendered with three.js. Car Racer's cars and palms are Blender models baked into a sprite sheet (`src/assets/sprites/car.webp`), and so are Fish Catch and Big Bite's fish, tin can, lily pads and reeds. Sigil's foes and hero portraits are Blender models baked into sprite sheets too. Every other sprite is drawn at runtime, and every sound is synthesised.
 
 | Folder | Holds |
 |---|---|

@@ -1,21 +1,22 @@
 import Phaser from 'phaser';
 import type { BattleState, Combatant } from '../../core/rpg/battle';
 import { ENEMIES } from '../../core/rpg/enemies';
+import type { EnemyShape } from '../../core/rpg/enemies';
 import { PALETTE } from '../../ui/theme';
 import { DEPTH, containerHitArea } from '../../ui/widgets';
 import { TEX } from '../../ui/textures';
 import {
-  FOE,
   MARK,
   PIP,
   elementColor,
   ensureElementMark,
-  ensureFoeTexture,
-  ensureHeroFace,
   ensureStatusPip,
   ensureTargetRing,
   statusColor,
 } from '../../ui/questTextures';
+import { foeFrame, heroFrame } from '../../ui/sigilFrames';
+import type { FoePose } from '../../ui/sigilFrames';
+import { SIGIL_FOES, SIGIL_HEROES } from '../../ui/sigilSprites';
 import { WIDTH } from '../../gameConfig';
 
 // The other side of the fight, and the turn queue above it.
@@ -31,6 +32,10 @@ import { WIDTH } from '../../gameConfig';
 
 const BAR_WIDTH = 96;
 const BAR_HEIGHT = 9;
+const FOE = 104;
+const IDLE_BEAT_MS = 520;
+const FLINCH_MS = 340;
+const IDLE_POSES = ['idle-0', 'idle-1'] as const satisfies readonly FoePose[];
 
 export interface EnemyRow {
   container: Phaser.GameObjects.Container;
@@ -39,6 +44,7 @@ export interface EnemyRow {
   offerTargets(ids: string[], onPick: (id: string) => void): void;
   /** Nudges a monster forward as it acts. */
   lunge(id: string): void;
+  flinch(id: string): void;
   /** Fades a felled monster out rather than snapping it off screen. */
   fell(id: string): void;
   setQueue(state: BattleState): void;
@@ -46,6 +52,10 @@ export interface EnemyRow {
 
 interface Foe {
   id: string;
+  shape: EnemyShape;
+  beat: number;
+  hits: number;
+  down: boolean;
   root: Phaser.GameObjects.Container;
   body: Phaser.GameObjects.Image;
   bar: Phaser.GameObjects.Graphics;
@@ -83,9 +93,8 @@ export function createEnemyRow(
       .setAlpha(0.22);
 
     const body = scene.add
-      .image(0, 0, ensureFoeTexture(scene, def.shape))
-      .setDisplaySize(FOE * scale, FOE * scale)
-      .setTint(tint);
+      .image(0, 0, SIGIL_FOES, foeFrame(def.shape, IDLE_POSES[index % 2]))
+      .setDisplaySize(FOE * scale, FOE * scale);
 
     // The element mark repeats what the colour already says. Saying it twice
     // is what keeps the game playable for someone who cannot tell amber from
@@ -107,7 +116,24 @@ export function createEnemyRow(
     root.add([glow, body, mark, bar, statuses, ring]);
     root.setSize(FOE * scale, FOE * scale + 40);
     container.add(root);
-    foes.push({ id: foe.id, root, body, bar, ring, statuses, homeY: centerY });
+    foes.push({ id: foe.id, shape: def.shape, beat: index, hits: 0, down: false, root, body, bar, ring, statuses, homeY: centerY });
+  });
+
+  function showIdle(foe: Foe): void {
+    if (foe.hits === 0 && !foe.down) {
+      foe.body.setFrame(foeFrame(foe.shape, IDLE_POSES[foe.beat % IDLE_POSES.length]));
+    }
+  }
+
+  scene.time.addEvent({
+    delay: IDLE_BEAT_MS,
+    loop: true,
+    callback: () => {
+      for (const foe of foes) {
+        foe.beat += 1;
+        showIdle(foe);
+      }
+    },
   });
 
   /**
@@ -186,11 +212,11 @@ export function createEnemyRow(
         const size = index === 0 ? 26 : 19;
         const x = 30 + index * 34;
         const isHero = combatant.side === 'party';
-        const key = isHero
-          ? ensureHeroFace(scene, combatant.heroId!)
-          : ensureElementMark(scene, ENEMIES[combatant.enemyId!].element);
-        const icon = scene.add
-          .image(x, 0, key)
+        const icon = (
+          isHero
+            ? scene.add.image(x, 0, SIGIL_HEROES, heroFrame(combatant.heroId!))
+            : scene.add.image(x, 0, ensureElementMark(scene, ENEMIES[combatant.enemyId!].element))
+        )
           .setDisplaySize(size, size)
           .setAlpha(index === 0 ? 1 : 0.5 - index * 0.05);
         // A monster stands in the queue as its own colour, exactly as it does
@@ -249,11 +275,26 @@ export function createEnemyRow(
       });
     },
 
+    flinch(id: string): void {
+      const foe = foes.find((f) => f.id === id);
+      if (!foe || foe.down) {
+        return;
+      }
+      foe.hits += 1;
+      foe.body.setFrame(foeFrame(foe.shape, 'hit'));
+      scene.time.delayedCall(FLINCH_MS, () => {
+        foe.hits -= 1;
+        showIdle(foe);
+      });
+    },
+
     fell(id: string): void {
       const foe = foes.find((f) => f.id === id);
       if (!foe) {
         return;
       }
+      foe.down = true;
+      foe.body.setFrame(foeFrame(foe.shape, 'hit'));
       foe.root.disableInteractive();
       foe.ring.setVisible(false);
       scene.tweens.add({

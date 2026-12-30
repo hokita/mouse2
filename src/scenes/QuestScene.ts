@@ -31,11 +31,12 @@ import {
   NODE,
   elementColor,
   ensureElementMark,
-  ensureHeroFace,
   ensureNodeGlyph,
   ensureSkillGlyph,
   ensureUiGlyph,
 } from '../ui/questTextures';
+import { heroFrame } from '../ui/sigilFrames';
+import { SIGIL_HEROES, preloadSigilSprites } from '../ui/sigilSprites';
 import { createLevelBadge } from './quest/levelBadge';
 import { createNodeCard } from './quest/nodeCard';
 import type { NodeCard } from './quest/nodeCard';
@@ -119,6 +120,10 @@ export class QuestScene extends Phaser.Scene {
     const result = finishBattle(this.run, battle, foes);
     this.run = result.run;
     this.pendingLevelUps = result.levelUps;
+  }
+
+  preload(): void {
+    preloadSigilSprites(this);
   }
 
   create(): void {
@@ -291,7 +296,7 @@ export class QuestScene extends Phaser.Scene {
       // A downed hero is dimmed by alpha alone. The portrait is painted, so
       // a tint would flatten skin and hair together rather than grey them.
       const sigil = this.add
-        .image(x - 44, 0, ensureHeroFace(this, hero.id))
+        .image(x - 44, 0, SIGIL_HEROES, heroFrame(hero.id))
         .setDisplaySize(24, 24)
         .setAlpha(hero.hp > 0 ? 1 : 0.35);
 

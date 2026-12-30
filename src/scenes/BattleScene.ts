@@ -39,6 +39,7 @@ import {
   ensureTriangleBadge,
   statusColor,
 } from '../ui/questTextures';
+import { preloadSigilSprites } from '../ui/sigilSprites';
 import { createEnemyRow } from './quest/enemyRow';
 import type { EnemyRow } from './quest/enemyRow';
 import { createPartyBar } from './quest/partyBar';
@@ -146,6 +147,10 @@ export class BattleScene extends Phaser.Scene {
     this.rng = createRng(data.seed ?? Date.now() % 100000);
     this.state = createBattle(this.party, this.foes, this.rng, data.bag ?? { potion: 2 });
     this.display = this.state;
+  }
+
+  preload(): void {
+    preloadSigilSprites(this);
   }
 
   create(): void {
@@ -653,6 +658,7 @@ export class BattleScene extends Phaser.Scene {
     if (!id.startsWith('foe:')) {
       return;
     }
+    this.enemies.flinch(id);
     const { x, y } = this.enemies.positionOf(id);
     const ring = this.add.graphics().setDepth(DEPTH.effects);
     ring.lineStyle(4, PALETTE.text, 0.8);
