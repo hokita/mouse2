@@ -10,10 +10,10 @@ import {
   POND_WIDTH,
   REED_HEIGHT,
   REED_WIDTH,
-  ensureLilyTexture,
-  ensureReedTexture,
   ensureRingTexture,
 } from '../../ui/pondTextures';
+import { POND_ATLAS, POND_FRAMES } from '../../core/pondSprites';
+import type { LilyFrame } from '../../core/pondSprites';
 import { COLUMNS, HOLE_COLUMN_GAP, HOLE_LEFT, HOLE_ROW_GAP, HOLE_TOP, ROWS } from './holeGrid';
 
 // The world the holes sit in: a night pond seen from above.
@@ -52,7 +52,6 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
     .setBlendMode(Phaser.BlendModes.ADD)
     .setDepth(DEPTH.backdrop);
 
-  ensureReedTexture(scene);
   ensureRingTexture(scene);
   plantPond(scene);
 
@@ -108,15 +107,15 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
 // warnIfSceneryOverlapsHoles() below is what stops a future retune of HOLE_LEFT,
 // HOLE_COLUMN_GAP, HOLE_TOP or HOLE_ROW_GAP from silently landing one of
 // these on top of a hole instead of beside it.
-const LILIES: { x: number; y: number; scale: number; notch: number }[] = [
-  { x: 44, y: 172, scale: 1, notch: 24 },
-  { x: 388, y: 158, scale: 0.82, notch: -68 },
-  { x: 70, y: 322, scale: 1.2, notch: 132 },
-  { x: 356, y: 336, scale: 0.9, notch: -18 },
-  { x: 214, y: 474, scale: 0.76, notch: 78 },
-  { x: 62, y: 626, scale: 1.1, notch: -114 },
-  { x: 372, y: 616, scale: 0.88, notch: 40 },
-  { x: 148, y: 782, scale: 1.3, notch: 8 },
+const LILIES: { x: number; y: number; scale: number; pad: LilyFrame }[] = [
+  { x: 44, y: 172, scale: 1, pad: 'lily-0' },
+  { x: 388, y: 158, scale: 0.82, pad: 'lily-1' },
+  { x: 70, y: 322, scale: 1.2, pad: 'lily-2' },
+  { x: 356, y: 336, scale: 0.9, pad: 'lily-3' },
+  { x: 214, y: 474, scale: 0.76, pad: 'lily-0' },
+  { x: 62, y: 626, scale: 1.1, pad: 'lily-1' },
+  { x: 372, y: 616, scale: 0.88, pad: 'lily-2' },
+  { x: 148, y: 782, scale: 1.3, pad: 'lily-bloom' },
 ];
 
 const REEDS: { x: number; y: number; scale: number; flip: boolean }[] = [
@@ -156,7 +155,7 @@ function plantPond(scene: Phaser.Scene): void {
 
   for (const reed of REEDS) {
     const clump = scene.add
-      .image(reed.x, reed.y, POND_TEX.reeds)
+      .image(reed.x, reed.y, POND_ATLAS, POND_FRAMES.reeds)
       .setOrigin(0.5, 1)
       .setDisplaySize(REED_WIDTH * reed.scale, REED_HEIGHT * reed.scale)
       .setFlipX(reed.flip)
@@ -176,12 +175,9 @@ function plantPond(scene: Phaser.Scene): void {
 
   for (const lily of LILIES) {
     const pad = scene.add
-      .image(lily.x, lily.y, ensureLilyTexture(scene, lily.notch))
+      .image(lily.x, lily.y, POND_ATLAS, lily.pad)
       .setDisplaySize(LILY_SIZE * lily.scale, LILY_SIZE * lily.scale)
       .setDepth(DEPTH.backdrop);
-    // Bobs on y only — the rim light and cast shadow are baked fixed (see
-    // ensureLilyTexture), so tweening angle here would rotate a pad away from
-    // its own lighting exactly as setAngle used to.
     scene.tweens.add({
       targets: pad,
       y: lily.y + 3,

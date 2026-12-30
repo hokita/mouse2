@@ -11,7 +11,9 @@ import type { ScoreState } from '../core/score';
 import { createTension, tickTension } from '../core/tension';
 import type { TensionConfig, TensionState } from '../core/tension';
 import { WIDTH, HEIGHT } from '../gameConfig';
-import { FISH_HEIGHT, FISH_WIDTH, ensureFishTexture } from '../ui/pondTextures';
+import { FISH_HEIGHT, FISH_WIDTH, fishAnimation, loadFishSprites } from '../ui/pondTextures';
+import { FISH_ATLAS, FLICK_FRAMES } from '../core/pondSprites';
+import type { FishLook, FishWater } from '../core/pondSprites';
 import {
   BOAT_HEIGHT,
   BOAT_WIDTH,
@@ -104,12 +106,14 @@ const START_WEIGHTS: Record<CatchRarity, number> = { common: 50, fine: 28, big: 
 const END_WEIGHTS: Record<CatchRarity, number> = { common: 30, fine: 26, big: 26, golden: 18 };
 
 /** How each rarity reads underwater: colour, glow, and above all size. */
-const LOOK: Record<CatchRarity, { color: number; rare: boolean; scale: number }> = {
-  common: { color: PALETTE.cyan, rare: false, scale: 0.62 },
-  fine: { color: PALETTE.mint, rare: false, scale: 0.85 },
-  big: { color: PALETTE.amber, rare: false, scale: 1.2 },
-  golden: { color: PALETTE.gold, rare: true, scale: 0.9 },
+const LOOK: Record<CatchRarity, { color: number; look: FishLook; scale: number }> = {
+  common: { color: PALETTE.cyan, look: 'cyan', scale: 0.62 },
+  fine: { color: PALETTE.mint, look: 'mint', scale: 0.85 },
+  big: { color: PALETTE.amber, look: 'amber', scale: 1.2 },
+  golden: { color: PALETTE.gold, look: 'gold', scale: 0.9 },
 };
+
+const THRASH_FLICK_SPEED = 2.4;
 
 // The fights. Bigger fish reel in slower, load the line faster and thrash
 // more of the time. Tuned as a gradient, not a cliff: held straight
@@ -241,8 +245,8 @@ export class BiteScene extends Phaser.Scene {
   private line!: Phaser.GameObjects.Graphics;
   private strainSparks!: Phaser.GameObjects.Particles.ParticleEmitter;
   private biteCue!: Phaser.GameObjects.Text;
-  private fighter!: Phaser.GameObjects.Image;
-  private fishSprites = new Map<number, Phaser.GameObjects.Image>();
+  private fighter!: Phaser.GameObjects.Sprite;
+  private fishSprites = new Map<number, Phaser.GameObjects.Sprite>();
   private bars!: FightBars;
   /** Clock for the bobber's idle sway and the school's bobbing. */
   private swayMs = 0;
@@ -259,6 +263,10 @@ export class BiteScene extends Phaser.Scene {
     super('BiteScene');
   }
 
+  preload(): void {
+    loadFishSprites(this);
+  }
+
   create(): void {
     ensureFxTextures(this);
     ensureStarTextures(this);
@@ -268,10 +276,6 @@ export class BiteScene extends Phaser.Scene {
     ensureRayTexture(this);
     ensureHookTexture(this);
     ensureMarkTextures(this);
-    for (const look of Object.values(LOOK)) {
-      ensureFishTexture(this, look.color, { rare: look.rare });
-      ensureFishTexture(this, look.color, { rare: look.rare, submerged: false });
-    }
 
     this.createBackdrop();
 
@@ -313,7 +317,7 @@ export class BiteScene extends Phaser.Scene {
 
     // The hooked fish during a fight. The school fish it replaces is removed
     // from the sim, so this sprite simply takes over at the same spot.
-    this.fighter = this.add.image(0, 0, ensureFishTexture(this, PALETTE.cyan)).setVisible(false).setDepth(DEPTH.world);
+    this.fighter = this.add.sprite(0, 0, FISH_ATLAS).setVisible(false).setDepth(DEPTH.world);
 
     // Sparks worked off the rod tip by a line at its limit. Fired by hand from
     // the fight, never on a frequency, so they only ever mean one thing.
@@ -771,6 +775,11 @@ export class BiteScene extends Phaser.Scene {
     }
   }
 
+  private swim(sprite: Phaser.GameObjects.Sprite, look: FishLook, water: FishWater, scale: number): Phaser.GameObjects.Sprite {
+    sprite.play({ key: fishAnimation(this, look, water), startFrame: Phaser.Math.Between(0, FLICK_FRAMES - 1) });
+    return sprite.setDisplaySize(FISH_WIDTH * scale, FISH_HEIGHT * scale);
+  }
+
   /** One sprite per sim fish: newcomers fade in, the hooked one vanishes
    * into the fighter, and everyone bobs on the sway clock. */
   private syncSchoolSprites(): void {
@@ -780,9 +789,7 @@ export class BiteScene extends Phaser.Scene {
       let sprite = this.fishSprites.get(fish.id);
       if (sprite === undefined) {
         const look = LOOK[fish.rarity];
-        sprite = this.add
-          .image(fish.x, fish.y, ensureFishTexture(this, look.color, { rare: look.rare }))
-          .setDisplaySize(FISH_WIDTH * look.scale, FISH_HEIGHT * look.scale)
+        sprite = this.swim(this.add.sprite(fish.x, fish.y, FISH_ATLAS), look.look, 'wet', look.scale)
           .setDepth(DEPTH.world)
           .setAlpha(0);
         this.tweens.add({ targets: sprite, alpha: 0.92, duration: 420 });
@@ -1010,8 +1017,8 @@ export class BiteScene extends Phaser.Scene {
     this.time.delayedCall(700, () => this.biteCue.setVisible(false));
 
     const look = LOOK[fish.rarity];
-    this.fighter.setTexture(ensureFishTexture(this, look.color, { rare: look.rare }));
-    this.fighter.setDisplaySize(FISH_WIDTH * look.scale, FISH_HEIGHT * look.scale);
+    this.swim(this.fighter, look.look, 'wet', look.scale);
+    this.fighter.anims.timeScale = 1;
     this.fighter.setPosition(fish.x, fish.y);
     this.fighter.setAlpha(1);
     this.fighter.setVisible(true);
@@ -1065,6 +1072,7 @@ export class BiteScene extends Phaser.Scene {
       liftY + Math.cos(this.swayMs * speed * 0.8) * wobble
     );
     this.fighter.setAngle(Math.sin(this.swayMs * speed * 1.3) * (thrashing ? 24 : 8));
+    this.fighter.anims.timeScale = thrashing ? THRASH_FLICK_SPEED : 1;
 
     for (const event of result.events) {
       if (event === 'thrashStart') {
@@ -1122,7 +1130,7 @@ export class BiteScene extends Phaser.Scene {
 
     // Out of the water and into the boat, dry texture and all.
     const look = LOOK[this.rarity];
-    this.fighter.setTexture(ensureFishTexture(this, look.color, { rare: look.rare, submerged: false }));
+    this.fighter.play(fishAnimation(this, look.look, 'dry'));
     const fromX = this.fighter.x;
     this.splash(this.bobber.x, 1);
     this.floatText(this.bobber.x, WATERLINE - 34, `+${points}`, golden ? PALETTE.gold : ACCENT);

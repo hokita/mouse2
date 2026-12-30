@@ -24,12 +24,12 @@ import {
   POND_TEX_WIDTH,
   TRASH_HEIGHT,
   TRASH_WIDTH,
-  ensureFishTexture,
   ensurePondTextures,
   ensureRingTexture,
   ensureShimmerTexture,
-  ensureTrashTexture,
+  loadPondSprites,
 } from '../ui/pondTextures';
+import { createPopupSprite } from './fish/popupSprite';
 import { createPondBackdrop } from './fish/pondBackdrop';
 import { HOLE_COUNT, holeCenter } from './fish/holeGrid';
 import {
@@ -60,9 +60,6 @@ const RUN_MS = 60_000;
  * a ladder most players never actually climb.
  */
 const LEVEL_STEP_MS = 10_000;
-
-/** The ordinary fish, in the four colours the rest of the project uses. */
-export const FISH_COLORS = [PALETTE.cyan, PALETTE.mint, PALETTE.violet, PALETTE.rose];
 
 /**
  * How high above its hole's centre each kind rides.
@@ -129,7 +126,8 @@ type GameState = 'playing' | 'timeUp';
 interface Popup {
   hole: number;
   kind: PopupKind;
-  sprite: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Sprite;
+  restScale: number;
   /** Aura behind the rare fish; null for everything else. */
   glow: Phaser.GameObjects.Image | null;
   /** Time left above water. */
@@ -173,16 +171,15 @@ export class FishScene extends Phaser.Scene {
     super('FishScene');
   }
 
+  preload(): void {
+    loadPondSprites(this);
+  }
+
   create(): void {
     ensureFxTextures(this);
     ensurePondTextures(this);
     ensureShimmerTexture(this);
-    ensureTrashTexture(this);
     ensureRingTexture(this);
-    for (const color of FISH_COLORS) {
-      ensureFishTexture(this, color);
-    }
-    ensureFishTexture(this, PALETTE.gold, { rare: true });
 
     this.drops = this.add.particles(0, 0, TEX.spark, this.dropsConfig);
     this.drops.setDepth(DEPTH.effects);
@@ -422,19 +419,20 @@ export class FishScene extends Phaser.Scene {
         .setDepth(DEPTH.world - 2);
     }
 
-    const sprite = this.add.image(x, top, this.textureFor(kind)).setDepth(DEPTH.world);
+    const sprite = createPopupSprite(this, kind, x, top).setDepth(DEPTH.world);
+    const restScale = sprite.scale;
     // Fish alternate which way they face, so a row of them never looks stamped.
     sprite.setFlipX(kind !== 'trash' && hole % 2 === 0);
 
-    const popup: Popup = { hole, kind, sprite, glow, lifeMs: level.surfaceMs, leaving: false };
+    const popup: Popup = { hole, kind, sprite, restScale, glow, lifeMs: level.surfaceMs, leaving: false };
     this.popups.push(popup);
 
     this.splash(x, y, kind === 'trash' ? PALETTE.muted : PALETTE.pond);
 
     // Breaks the surface with a bounce, then keeps moving while it is up: a
     // still target is a much harder thing for a young eye to notice.
-    sprite.setScale(0.3);
-    this.tweens.add({ targets: sprite, scale: 1, duration: 260, ease: 'Back.easeOut' });
+    sprite.setScale(restScale * 0.3);
+    this.tweens.add({ targets: sprite, scale: restScale, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({
       targets: sprite,
       angle: kind === 'trash' ? 4 : 7,
@@ -444,17 +442,6 @@ export class FishScene extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
-  }
-
-  private textureFor(kind: PopupKind): string {
-    if (kind === 'trash') {
-      return POND_TEX.trash;
-    }
-    if (kind === 'rare') {
-      return ensureFishTexture(this, PALETTE.gold, { rare: true });
-    }
-    const color = FISH_COLORS[Phaser.Math.Between(0, FISH_COLORS.length - 1)];
-    return ensureFishTexture(this, color);
   }
 
   private handleTap(pointer: Phaser.Input.Pointer): void {
@@ -544,7 +531,7 @@ export class FishScene extends Phaser.Scene {
     this.tweens.add({
       targets: popup.sprite,
       y: holeCenter(popup.hole).y,
-      scale: 0.3,
+      scale: popup.restScale * 0.3,
       alpha: 0,
       duration: 220,
       ease: 'Quad.easeIn',

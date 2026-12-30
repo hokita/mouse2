@@ -12,13 +12,13 @@ import {
 } from '../ui/textures';
 import shipIconUrl from '../assets/models/ship-icon.png';
 import { SHIP_SIZE } from '../core/field';
-import { FISH_HEIGHT, FISH_WIDTH, ensureFishTexture } from '../ui/pondTextures';
+import { FISH_HEIGHT, FISH_WIDTH } from '../ui/pondTextures';
+import fishIconUrl from '../assets/sprites/fish-icon.webp';
 import { BOBBER_HEIGHT, BOBBER_WIDTH, ensureBobberTexture } from '../ui/reelTextures';
 import { NODE, ensureNodeGlyph } from '../ui/questTextures';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
 import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, carFrame, loadCarSprites } from './car/carSprites';
-import { FISH_COLORS } from './FishScene';
 
 // Sized around five cards. The stack is now the tallest thing on this screen,
 // so the card height is set by what has to clear the title above and the
@@ -33,6 +33,7 @@ const FIRST_CARD_Y = 366;
 const TWO_ROWS = { title: -14, tagline: 13, best: 0 };
 const THREE_ROWS = { title: -22, tagline: 2, best: 23 };
 const SHIP_ICON = 'menu-ship-icon';
+const FISH_ICON = 'menu-fish-icon';
 
 export class MenuScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -47,6 +48,7 @@ export class MenuScene extends Phaser.Scene {
   preload(): void {
     this.load.image(SHIP_ICON, shipIconUrl);
     loadCarSprites(this);
+    this.load.image(FISH_ICON, fishIconUrl);
   }
 
   create(): void {
@@ -233,14 +235,8 @@ export class MenuScene extends Phaser.Scene {
       return this.add.image(0, 0, SHIP_ICON).setDisplaySize(SHIP_SIZE * 1.5, SHIP_SIZE * 1.5);
     }
     if (icon === 'fish') {
-      // Sized to sit inside the 80px badge plate with a little air around it.
-      // Not submerged: this badge has no water under it, so the waterline
-      // wash ensureFishTexture bakes for the in-game fish would just read as
-      // an unexplained dark smudge here.
       const scale = 0.78;
-      return this.add
-        .image(0, 0, ensureFishTexture(this, FISH_COLORS[1], { submerged: false }))
-        .setDisplaySize(FISH_WIDTH * scale, FISH_HEIGHT * scale);
+      return this.add.image(0, 0, FISH_ICON).setDisplaySize(FISH_WIDTH * scale, FISH_HEIGHT * scale);
     }
     if (icon === 'sigil') {
       // The crossed blades the campaign map uses for a fight - the one glyph

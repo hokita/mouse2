@@ -25,10 +25,14 @@ A game's bake script puts `art/` on `sys.path` (`from sprites import atlas, stag
 | `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON |
 | `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
 
+`sprites/centre.py` frames a model centred in its cell (for sprites with `setOrigin(0.5)`), `sprites/nodes.py` holds shader-node helpers and the `Wet` waterline tint, and `sprites/night.py` is the moonlit light rig the pond games share.
+
 Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -t art` tests the packing; CI runs it.
 
 | Sheet | Script | Frames | Budget |
 |---|---|---|---|
+| `fish` | `fish/bake_fish.py` (rig `Body` › `Tail` › `Fin`, clip `Flick`) | 6 looks (cyan, mint, violet, rose, amber, gold; gold has longer fins, glints and a warm glow) × wet/dry × 4 tail-flick poses, 228×156 (3× the 76×52 tap size). Also writes the menu badge `fish-icon.webp` from `mint-dry-1` | Sheet 300 KB, 2048 px a side; `fish.glb` 5,000 tris, 200 KB |
+| `pond` | `pond/bake_pond.py` | `can` 132×168 (3× its 44×56 tap size, wet at the base); `lily-0` to `lily-3` (notch turned 90° each) and `lily-bloom`, 160×160; `reeds` 192×300 | Sheet 120 KB, 1024×512; `can.glb` and `reeds.glb` 1,500 tris, `lily.glb` 3,000 |
 | `car` | `car/bake_car.py` (models `car/car_model.py`, `car/palm_model.py`) | Player amber with white stripes, traffic rose, violet and cyan, each at 7 steer angles from −10° to +10°, 180×150; palms `palm-0` and `palm-1`, 312×516 | Sheet 220 KB, 2048 px a side; `car.glb` 12,000 tris, 256 KB; each palm 4,000 tris, 96 KB |
 
 Frames are 3× the size the game shows them at (`ART_DETAIL` in `src/scenes/car/carSprites.ts`). The GLBs next to each bake script are the baked models, kept so they can be inspected or loaded live later; the game loads only the sheet.
