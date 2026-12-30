@@ -68,6 +68,7 @@ def fit_centre(cam, objects, poses):
 def bake(kind, name, size, out):
     common.reset()
     stage.configure(size, size)
+    stage.ray_traced()
     light_rig()
     cam = stage.ortho_camera(8)
     module = importlib.import_module(f"{kind}.{name}")

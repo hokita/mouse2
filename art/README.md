@@ -23,7 +23,7 @@ A game's bake script puts `art/` on `sys.path` (`from sprites import atlas, stag
 
 | Module | What it does |
 |---|---|
-| `sprites/stage.py` | Render settings (Eevee, transparent film, Standard view); `ray_traced`, which turns on screen-space ray tracing and fast GI (contact shadows and ambient occlusion) at 128 samples; a flat or `gradient_world` (ground, horizon, zenith, so glossy paint and glass reflect a horizon); sun lights with a per-light `specular` factor; an orthographic camera at a pitch; and `fit_bottom_centre`, which frames a model so every vertex at every given rotation fits and its foot sits at the bottom centre: the origin Phaser sprites use with `setOrigin(0.5, 1)` |
+| `sprites/stage.py` | Render settings (Eevee, transparent film, Standard view); `ray_traced`, which turns on screen-space ray tracing and fast GI (contact shadows and ambient occlusion) at 128 samples, which the car, boat, pond and Sigil bakes call; a flat or `gradient_world` (ground, horizon, zenith, so glossy paint and glass reflect a horizon); sun lights with a per-light `specular` factor; an orthographic camera at a pitch; and `fit_bottom_centre`, which frames a model so every vertex at every given rotation fits and its foot sits at the bottom centre: the origin Phaser sprites use with `setOrigin(0.5, 1)` |
 | `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON; `max_width` widens the sheet past 1024 px |
 | `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
 
