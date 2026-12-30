@@ -55,6 +55,14 @@ describe('frames the battle asks for', () => {
   });
 });
 
+const ICON_BYTES = 24 * KB;
+
+describe('sigil menu icon', () => {
+  it(`stays within ${ICON_BYTES / KB} KB`, () => {
+    expect(webpBytes('sigil-icon')).toBeLessThanOrEqual(ICON_BYTES);
+  });
+});
+
 const BOSS = { triangles: 12000, bytes: 240 * KB };
 const CHARACTER = { triangles: 8000, bytes: 160 * KB };
 

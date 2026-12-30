@@ -22,6 +22,7 @@ HERO_PX = 160
 SHEET_WIDTH = 2048
 FIT_MARGIN = 0.04
 YAW_DEG = -16
+ICON_FRAME = "drake-idle-0"
 MODELS = HERE / "models"
 
 
@@ -103,6 +104,7 @@ def main():
         foe_frames = [frame for f in FOES for frame in bake("foes", f, FOE_PX, out)]
         hero_frames = [frame for h in HEROES for frame in bake("heroes", h, HERO_PX, out)]
         atlas.pack(foe_frames, "sigil-foes", max_width=SHEET_WIDTH)
+        atlas.write_webp(atlas.load_rgba(dict(foe_frames)[ICON_FRAME]), atlas.SPRITES / "sigil-icon.webp")
         atlas.pack(hero_frames, "sigil-heroes")
 
 

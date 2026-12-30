@@ -16,7 +16,7 @@ import { FISH_HEIGHT, FISH_WIDTH } from '../ui/pondTextures';
 import fishIconUrl from '../assets/sprites/fish-icon.webp';
 import { loadReelSprites } from '../ui/reelTextures';
 import { BOBBER_HEIGHT, BOBBER_WIDTH, REEL_ATLAS, bobberFrameFor } from '../core/reelSprites';
-import { NODE, ensureNodeGlyph } from '../ui/questTextures';
+import sigilIconUrl from '../assets/sprites/sigil-icon.webp';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
 import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, carFrame, loadCarSprites } from './car/carSprites';
@@ -35,6 +35,8 @@ const TWO_ROWS = { title: -14, tagline: 13, best: 0 };
 const THREE_ROWS = { title: -22, tagline: 2, best: 23 };
 const SHIP_ICON = 'menu-ship-icon';
 const FISH_ICON = 'menu-fish-icon';
+const SIGIL_ICON = 'menu-sigil-icon';
+const SIGIL_ICON_SIZE = 62;
 
 export class MenuScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -50,6 +52,7 @@ export class MenuScene extends Phaser.Scene {
     this.load.image(SHIP_ICON, shipIconUrl);
     loadCarSprites(this);
     this.load.image(FISH_ICON, fishIconUrl);
+    this.load.image(SIGIL_ICON, sigilIconUrl);
     loadReelSprites(this);
   }
 
@@ -241,12 +244,7 @@ export class MenuScene extends Phaser.Scene {
       return this.add.image(0, 0, FISH_ICON).setDisplaySize(FISH_WIDTH * scale, FISH_HEIGHT * scale);
     }
     if (icon === 'sigil') {
-      // The crossed blades the campaign map uses for a fight - the one glyph
-      // that says "this one is a role-playing game" without a word on it.
-      return this.add
-        .image(0, 0, ensureNodeGlyph(this, 'battle'))
-        .setDisplaySize(NODE * 1.28, NODE * 1.28)
-        .setTint(PALETTE.rose);
+      return this.add.image(0, 0, SIGIL_ICON).setDisplaySize(SIGIL_ICON_SIZE, SIGIL_ICON_SIZE);
     }
     if (icon === 'bobber') {
       // The bobber is a small glyph, so it gets more enlargement than the
