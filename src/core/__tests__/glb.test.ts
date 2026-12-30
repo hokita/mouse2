@@ -67,6 +67,20 @@ describe('summarizeGlb', () => {
     expect(summary.textures).toBe(2);
   });
 
+  it('says whether any primitive carries vertex colours', () => {
+    expect(summarizeGlb(glb(triangleMesh)).vertexColored).toBe(false);
+    const colored = {
+      accessors: [{ count: 3 }, { count: 3 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, COLOR_0: 1 } }] }],
+    };
+    expect(summarizeGlb(glb(colored)).vertexColored).toBe(true);
+  });
+
+  it('lists the material extensions in use', () => {
+    const materials = [{ name: 'Plain' }, { name: 'Gem', extensions: { KHR_materials_clearcoat: { clearcoatFactor: 1 } } }];
+    expect(summarizeGlb(glb({ ...triangleMesh, materials })).materialExtensions).toEqual(['KHR_materials_clearcoat']);
+  });
+
   it('reports the byte length of the file', () => {
     const buffer = glb({});
     expect(summarizeGlb(buffer).bytes).toBe(buffer.byteLength);

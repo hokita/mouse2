@@ -46,3 +46,15 @@ describe('ship.glb rig', () => {
     expect(summary.nodes).toEqual(expect.arrayContaining(Object.values(SHIP_BONES)));
   });
 });
+
+describe('shard.glb crystal', () => {
+  const summary = load('shard');
+
+  it('shades its facets from a dark core to bright tips with vertex colours', () => {
+    expect(summary.vertexColored).toBe(true);
+  });
+
+  it('has a clear coat so the facets catch sharp highlights', () => {
+    expect(summary.materialExtensions).toContain('KHR_materials_clearcoat');
+  });
+});

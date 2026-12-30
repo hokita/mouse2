@@ -11,6 +11,8 @@ export interface GlbSummary {
   materials: number;
   images: number;
   textures: number;
+  vertexColored: boolean;
+  materialExtensions: string[];
 }
 
 type Json = Record<string, unknown>;
@@ -69,12 +71,22 @@ function primitiveTriangles(primitive: Json, accessors: Json[]): number {
   return source === undefined ? 0 : Math.floor(accessorCount(accessors, source) / 3);
 }
 
+function hasVertexColors(primitive: Json): boolean {
+  return isRecord(primitive.attributes) && integer(primitive.attributes, 'COLOR_0') !== undefined;
+}
+
+function extensionNames(material: Json): string[] {
+  return isRecord(material.extensions) ? Object.keys(material.extensions) : [];
+}
+
 export function summarizeGlb(buffer: ArrayBuffer): GlbSummary {
   const json = readJsonChunk(buffer);
   const accessors = records(json, 'accessors');
   const meshTriangles = records(json, 'meshes').map((mesh) =>
     records(mesh, 'primitives').reduce((sum, primitive) => sum + primitiveTriangles(primitive, accessors), 0)
   );
+  const primitives = records(json, 'meshes').flatMap((mesh) => records(mesh, 'primitives'));
+  const materials = records(json, 'materials');
   const nodes = records(json, 'nodes');
   const triangles = nodes.reduce((sum, node) => {
     const mesh = integer(node, 'mesh');
@@ -86,8 +98,10 @@ export function summarizeGlb(buffer: ArrayBuffer): GlbSummary {
     triangles,
     animations: records(json, 'animations').map(name),
     nodes: nodes.map(name),
-    materials: records(json, 'materials').length,
+    materials: materials.length,
     images: records(json, 'images').length,
     textures: records(json, 'textures').length,
+    vertexColored: primitives.some(hasVertexColors),
+    materialExtensions: [...new Set(materials.flatMap(extensionNames))],
   };
 }

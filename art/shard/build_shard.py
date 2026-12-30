@@ -11,6 +11,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common
 
 SIDES = 6
+DEPTH_LAYER = "Depth"
+CORE_VALUE = 0.3
+FACET_SHADE = 0.72
+
+
+def paint_depth(obj):
+    mesh = obj.data
+    layer = mesh.color_attributes.new(DEPTH_LAYER, "BYTE_COLOR", "CORNER")
+    heights = [v.co.y for v in mesh.vertices]
+    low, high = min(heights), max(heights)
+    for poly in mesh.polygons:
+        sector = int((math.atan2(poly.normal.z, poly.normal.x) + math.pi) / (math.tau / SIDES))
+        facet = 1.0 if sector % 2 == 0 else FACET_SHADE
+        for corner in poly.loop_indices:
+            y = mesh.vertices[mesh.loops[corner].vertex_index].co.y
+            rise = (y - low) / (high - low)
+            value = facet * (CORE_VALUE + (1.0 - CORE_VALUE) * rise)
+            layer.data[corner].color = (value, value, value, 1.0)
+
+
+def crystal_material():
+    mat = common.material("Crystal", 0xFFFFFF, 0.32, 0.0, emission=0xFFFFFF, strength=0.12)
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Coat Weight"].default_value = 1.0
+    bsdf.inputs["Coat Roughness"].default_value = 0.04
+    depth = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    depth.layer_name = DEPTH_LAYER
+    mat.node_tree.links.new(depth.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
 
 
 def crystal(bm, height, radius, shoulder, index, matrix):
@@ -45,7 +74,7 @@ def main():
     argv = common.args()
     out = Path(argv[0]) if argv else common.MODELS / "shard.glb"
     common.reset()
-    shell = common.material("Crystal", 0xFFFFFF, 0.12, 0.25, emission=0xFFFFFF, strength=0.12)
+    shell = crystal_material()
     bm = bmesh.new()
     crystal(bm, 1.0, 0.5, 0.42, 0, Matrix.Identity(4))
     crystal(
@@ -67,6 +96,7 @@ def main():
     obj = common.mesh_object("Shard", bm, [shell])
     common.bevel(obj, 0.025, 1, 20.0)
     common.finish(obj, 20.0)
+    paint_depth(obj)
     common.export(out, animations=False)
 
 
