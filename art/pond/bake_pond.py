@@ -16,12 +16,13 @@ from sprites.night import moonlit
 from sprites.nodes import map_range, mix_rgb, position, ramp, set_wet, shade, waterline
 
 TIN = 0x7A8196
-LABEL = 0x39415C
-LABEL_INK = 0x8E9BC6
+LABEL = 0x2E6C78
+LABEL_INK = 0xE6DCC0
+LABEL_STRIPE = 0xE8706A
 POND_RIM = 0x08283C
 LEAF = 0x16452B
-REED = 0x0B1F14
-CATTAIL = 0x3A2A1C
+REED = 0x1E4A2E
+CATTAIL = 0x6B4A32
 PETAL = 0xFFC2D4
 PETAL_TIP = 0xFF5F7E
 POLLEN = 0xFFD166
@@ -51,11 +52,15 @@ VEIN = 0.55
 REED_FRAME = (192, 300)
 REED_PITCH = 10.0
 BLADES = (
+    (-0.4, 0.1, -0.42, 1.6, 0.12, False),
     (-0.34, 0.05, -0.32, 2.0, 0.13, False),
+    (-0.22, -0.1, -0.08, 2.5, 0.11, False),
     (-0.14, -0.06, 0.12, 2.9, 0.12, True),
     (0.04, 0.08, -0.1, 2.4, 0.14, False),
+    (0.12, -0.12, 0.22, 2.1, 0.11, False),
     (0.2, -0.04, 0.34, 2.8, 0.12, True),
     (0.36, 0.06, 0.2, 1.8, 0.13, False),
+    (0.42, -0.08, 0.46, 1.4, 0.11, False),
 )
 
 
@@ -72,7 +77,8 @@ def label_material():
     height = map_range(tree, position(tree)["Z"], *LABEL_BAND)
     ink = common.srgb(LABEL_INK)
     base = common.srgb(LABEL)
-    stripes = ramp(tree, height, ((0.38, base), (0.42, ink), (0.47, base), (0.56, base), (0.6, ink), (0.64, base)), "CONSTANT")
+    stripe = common.srgb(LABEL_STRIPE)
+    stripes = ramp(tree, height, ((0.0, base), (0.3, ink), (0.62, stripe), (0.72, ink), (0.78, base)), "CONSTANT")
     tree.links.new(waterline(tree, stripes, CAN_WATERLINE, POND_RIM), bsdf.inputs["Base Color"])
     return mat
 
@@ -90,7 +96,7 @@ def dent(angle, z):
     if around < 0.6 or not 0.3 < z < 0.8:
         return 1.0
     depth = (around - 0.6) / 0.4 * math.sin(math.pi * (z - 0.3) / 0.5)
-    return 1.0 - 0.3 * depth
+    return 1.0 - 0.45 * depth
 
 
 def can():
@@ -250,7 +256,9 @@ def reed_material():
     tree = mat.node_tree
     bsdf = tree.nodes["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 0.6
-    tone = ramp(tree, map_range(tree, position(tree)["Z"], 0.0, 2.9), ((0.0, common.srgb(shade(REED, -0.4))), (1.0, common.srgb(shade(REED, 0.35)))))
+    tone = ramp(tree, map_range(tree, position(tree)["Z"], 0.0, 2.9), (
+        (0.0, common.srgb(shade(REED, -0.55))), (0.55, common.srgb(REED)), (1.0, common.srgb(shade(REED, 0.3))),
+    ))
     tree.links.new(tone, bsdf.inputs["Base Color"])
     return mat
 
@@ -264,8 +272,8 @@ def reeds():
         parts.append(obj)
         if head:
             capsule = bmesh.new()
-            bmesh.ops.create_uvsphere(capsule, u_segments=10, v_segments=8, radius=0.07)
-            bmesh.ops.scale(capsule, vec=(1, 1, 3.2), verts=capsule.verts)
+            bmesh.ops.create_uvsphere(capsule, u_segments=10, v_segments=8, radius=0.085)
+            bmesh.ops.scale(capsule, vec=(1, 1, 3.0), verts=capsule.verts)
             bmesh.ops.translate(capsule, vec=tip - Vector((lean * 0.08, 0, 0.42)), verts=capsule.verts)
             parts.append(common.finish(common.mesh_object("Cattail", capsule, [head_mat]), sharp_degrees=180.0))
     return common.join(parts, "Reeds")
@@ -276,7 +284,8 @@ def render(obj_builder, size, pitch, name, out, fit, wash=0.0, glb=None):
     obj = obj_builder()
     if glb:
         common.export(ART / "pond" / f"{glb}.glb", animations=False)
-    stage.configure(*size, samples=48)
+    stage.configure(*size)
+    stage.ray_traced()
     moonlit()
     cam = stage.ortho_camera(pitch)
     fit(cam, obj)
@@ -311,6 +320,7 @@ def lily_fit(cam, obj):
 
 
 def main():
+    preview = common.args()
     frames = []
     with tempfile.TemporaryDirectory() as tmp:
         frames.append(render(can, CAN_FRAME, CAN_PITCH, "can", tmp, centred(CAN_MARGIN), CAN_WASH, glb="can"))
@@ -318,7 +328,7 @@ def main():
             frames.append(render(lily(yaw, False), LILY_FRAME, LILY_PITCH, f"lily-{index}", tmp, lily_fit))
         frames.append(render(lily(LILY_YAWS[1], True), LILY_FRAME, LILY_PITCH, "lily-bloom", tmp, lily_fit, glb="lily"))
         frames.append(render(reeds, REED_FRAME, REED_PITCH, "reeds", tmp, bottom_centre, glb="reeds"))
-        atlas.pack(frames, "pond")
+        atlas.pack(frames, "pond", out_dir=Path(preview[0]) if preview else atlas.SPRITES)
 
 
 main()
