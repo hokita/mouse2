@@ -9,12 +9,14 @@ from sprites.shapes import sphere, tube
 
 HULL = 0x1F2548
 GUNWALE = 0x9D7BFF
-JACKET = 0x1A1E3A
+JACKET = 0x343C6E
 CAP = 0x5B4A9C
 ROD = 0x39415C
 CORK = 0x7A5C44
 STEEL = 0xD7E0F5
 LANTERN = 0xFFC46B
+SHEER = 0x3A4C8C
+SCARF = 0xD8546E
 
 HULL_SECTIONS = (
     (-2.2, 0.55, 0.8, -0.25),
@@ -46,12 +48,13 @@ def plank_material():
     tree = mat.node_tree
     bsdf = tree.nodes["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 0.6
-    seam = common.srgb(shade(HULL, -0.45))
+    seam = common.srgb(shade(HULL, -0.5))
     plank = common.srgb(HULL)
-    lit = common.srgb(shade(HULL, 0.12))
+    lit = common.srgb(shade(HULL, 0.1))
+    sheer = common.srgb(SHEER)
     tone = ramp(tree, map_range(tree, position(tree)["Z"], -1.25, -0.3), (
-        (0.0, plank), (0.3, plank), (0.31, seam), (0.33, plank),
-        (0.6, plank), (0.61, seam), (0.63, lit), (1.0, lit),
+        (0.0, plank), (0.22, seam), (0.24, lit), (0.44, seam), (0.46, plank),
+        (0.64, seam), (0.66, lit), (0.82, seam), (0.84, sheer), (1.0, sheer),
     ), "CONSTANT")
     tree.links.new(tone, bsdf.inputs["Base Color"])
     return mat
@@ -66,6 +69,7 @@ def hull(mats):
     sections = [[hull_point(x, w, d, top, u, v) for u, v in U_SHAPE] for x, w, d, top in HULL_SECTIONS]
     common.loft(bm, sections, closed=False, cap_start=True, cap_end=False)
     obj = common.mesh_object("Hull", bm, [mats["hull"]])
+    obj.modifiers.new("Subdivision", "SUBSURF").levels = 2
     solid = obj.modifiers.new("Solidify", "SOLIDIFY")
     solid.thickness = 0.06
     common.bevel(obj, 0.02, segments=2, angle=50.0)
@@ -114,7 +118,19 @@ def torso(lean_deg, mats):
     head = sphere("Head", head_centre, 0.21, mats["jacket"], (1, 1, 1.08), 14, 10)
     cap = sphere("Cap", head_centre + axis * 0.06, 0.225, mats["cap"], (1.02, 1.02, 0.8), 14, 8)
     pom = sphere("Pom", head_centre + axis * 0.27, 0.075, mats["cap"], (1, 1, 1), 8, 6)
-    return [body, head, cap, pom], neck
+    return [body, head, cap, pom] + scarf(neck, axis, mats), neck
+
+
+def scarf(neck, axis, mats):
+    side = Vector((0, 1, 0))
+    forward = side.cross(axis)
+    collar = neck - axis * 0.03
+    loop = [collar + forward * (0.15 * math.cos(a)) + side * (0.14 * math.sin(a)) for a in (2 * math.pi * k / 16 for k in range(17))]
+    tail = [collar - forward * 0.13 - side * 0.06, collar - forward * 0.24 - axis * 0.12 - side * 0.08, collar - forward * 0.3 - axis * 0.3 - side * 0.05]
+    return [
+        tube("Scarf", loop, [0.055] * len(loop), mats["scarf"], segments=8),
+        tube("ScarfTail", tail, [0.05, 0.045, 0.035], mats["scarf"], segments=6),
+    ]
 
 
 def elbow(shoulder, hand, pole):
@@ -176,5 +192,7 @@ def boat_materials():
         "rod": common.material("Rod", ROD, 0.3, metallic=0.4),
         "cork": common.material("Cork", CORK, 0.8),
         "steel": common.material("Steel", STEEL, 0.25, metallic=0.9),
-        "lantern": common.material("Lantern", LANTERN, 0.3, emission=LANTERN, strength=1.6),
+        "lantern": common.material("Lantern", LANTERN, 0.3, emission=LANTERN, strength=2.4),
+        "scarf": common.material("Scarf", SCARF, 0.8),
     }
+

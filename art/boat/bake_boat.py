@@ -37,11 +37,14 @@ POND_RIM = 0x08283C
 BOBBER_RED = 0xE8484F
 BOBBER_BELLY = 0xF3EAD9
 BAIT = 0xFF5F7E
+LANTERN_WATTS = 380.0
+LANTERN_GLOW_AT = (-1.8, -0.12, 0.5)
 
 
 def boat_camera():
     width, height = (d * DETAIL for d in BOAT_DISPLAY)
-    stage.configure(width, height, samples=64)
+    stage.configure(width, height)
+    stage.ray_traced()
     cam = stage.ortho_camera(BOAT_PITCH)
     cam.data.ortho_scale = BOAT_DISPLAY[0] / BOAT_UNIT_PX
     bpy.context.view_layer.update()
@@ -67,6 +70,7 @@ def boat(pose, out_dir, export=False):
         common.export(ART / "boat/boat.glb", animations=False)
         cam = boat_camera()
     moonlit()
+    lantern_glow()
     path = Path(out_dir) / f"boat-{pose}.png"
     stage.render_to(path)
     projected = world_to_camera_view(bpy.context.scene, cam, tip)
@@ -75,9 +79,20 @@ def boat(pose, out_dir, export=False):
     return (path.stem, path), rod_tip
 
 
+def lantern_glow():
+    data = bpy.data.lights.new("LanternGlow", "POINT")
+    data.energy = LANTERN_WATTS
+    data.color = common.srgb(boat_model.LANTERN)[:3]
+    data.shadow_soft_size = 0.06
+    glow = bpy.data.objects.new("LanternGlow", data)
+    glow.location = LANTERN_GLOW_AT
+    bpy.context.collection.objects.link(glow)
+
+
 def centred_camera(display, unit_px, pitch=0.0):
     width, height = (d * DETAIL for d in display)
-    stage.configure(width, height, samples=64)
+    stage.configure(width, height)
+    stage.ray_traced()
     cam = stage.ortho_camera(pitch)
     cam.data.ortho_scale = stage.ortho_for(display[0] / unit_px, display[1] / unit_px, width / height)
     bpy.context.view_layer.update()
