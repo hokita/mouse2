@@ -9,6 +9,8 @@ import { HEIGHT } from '../gameConfig';
 // the population invariant below exists to catch.
 
 /** Shard art is 30x50; enemies draw it scaled, so art size == hitbox size. */
+export const SHIP_SIZE = 40;
+
 export const SHARD_WIDTH = 30;
 export const SHARD_HEIGHT = 50;
 

@@ -43,14 +43,19 @@ import {
   ENEMY_WIDTH,
   SHARD_HEIGHT,
   SHARD_WIDTH,
+  SHIP_SIZE,
 } from '../core/field';
 import {
-  SHIP_SIZE,
   TEX,
   ensureFxTextures,
-  ensureShardTexture,
-  ensureShipTexture,
 } from '../ui/textures';
+import { rollForMove, settleRoll } from '../core/bank';
+import { SPIN_FRAMES, spinFrameAt } from '../core/spinSheet';
+import { HAZARD_COLORS, TANK_COLOR } from './dodger/hazards';
+import { createLoadStatus } from './dodger/loadStatus';
+import type { LoadStatus } from './dodger/loadStatus';
+import { MODEL_TEX, SHIP_DISPLAY_SIZE, prepareDodgerModels, shardSheetKey } from './dodger/modelTextures';
+import type { ShipModel } from './dodger/modelTextures';
 import {
   DEPTH,
   STAT_PILL_HEIGHT,
@@ -87,17 +92,9 @@ const ENEMY_WOBBLE_PERIOD_MS = 2000;
 const ENEMY_MIN_FIRE_INTERVAL_MS = 2000;
 const ENEMY_MAX_FIRE_INTERVAL_MS = 4000;
 
-/** Enemies come in three flavours purely so the field never looks uniform. */
-const HAZARD_COLORS = [PALETTE.violet, PALETTE.amber, PALETTE.mint];
-
-// The tank is the same shard at 1.6x, so it reads as "the big one" rather
-// than a different creature. Rose is genuinely reserved for it — it is absent
-// from HAZARD_COLORS above and the HUD pills use the ship's cyan — so the only
-// red thing on screen is the one that takes five shots.
 const TANK_SCALE = ENEMY_SCALE * 1.6;
 const TANK_WIDTH = SHARD_WIDTH * TANK_SCALE;
 const TANK_HEIGHT = SHARD_HEIGHT * TANK_SCALE;
-const TANK_COLOR = PALETTE.rose;
 const TANK_CHANCE = 0.1;
 const TANK_HP = 5;
 // 30 points a bullet against an ordinary enemy's 10. At 50 the tank paid the
@@ -135,7 +132,7 @@ const ENEMY_BULLET_SIZE = 10;
 const STARTING_LIVES = 3;
 const INVINCIBILITY_MS = 1500;
 
-type GameState = 'playing' | 'gameOver' | 'won';
+type GameState = 'loading' | 'failed' | 'playing' | 'gameOver' | 'won';
 
 /**
  * Where in the run we are, kept separate from GameState (how it ended) so
@@ -161,6 +158,7 @@ interface Enemy {
   prevX: number;
   elapsedMs: number;
   fireState: SpawnerState;
+  spinStart: number;
   kind: 'normal' | 'tank';
   /** Player bullets still needed to destroy it. */
   hp: number;
@@ -194,6 +192,10 @@ export class GameScene extends Phaser.Scene {
   private runPhase!: RunPhase;
   private boss: Boss | null = null;
   private playerFloor!: number;
+  private ship: ShipModel | null = null;
+  private roll = 0;
+  private loadStatus!: LoadStatus;
+  private loadAttempt = 0;
 
   constructor() {
     super('GameScene');
@@ -219,16 +221,9 @@ export class GameScene extends Phaser.Scene {
       frequency: 26,
       tint: [ACCENT, PALETTE.violet],
       blendMode: 'ADD',
+      emitting: false,
     });
     this.thruster.setDepth(DEPTH.world - 1);
-
-    // Above the top fade, not merely above the world: the ship can now fly
-    // into that vignette, and it is there to soften incoming hazards, not to
-    // wash out the thing the child is steering.
-    this.player = this.add
-      .image(WIDTH / 2, PLAYER_START_Y, ensureShipTexture(this))
-      .setDepth(DEPTH.effects + 1);
-    this.thruster.startFollow(this.player, 0, PLAYER_SIZE / 2 - 6);
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.handlePointerDown(pointer));
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.handlePointerMove(pointer));
@@ -257,7 +252,7 @@ export class GameScene extends Phaser.Scene {
       onTap: () => transitionTo(this, 'MenuScene'),
       // Only during a live run: once the card is up it owns the way out, and
       // the scrim in front of the HUD is what the player is tapping anyway.
-      isArmed: () => this.state === 'playing',
+      isArmed: () => this.state !== 'gameOver' && this.state !== 'won',
     });
 
     createSoundButton(this, { accent: ACCENT, depth: DEPTH.overlay + 1 });
@@ -274,8 +269,47 @@ export class GameScene extends Phaser.Scene {
       isArmed: () => this.state !== 'playing' && this.overlayShown,
     });
 
+    this.loadStatus = createLoadStatus(this, {
+      accent: ACCENT,
+      onRetry: () => this.loadModels(),
+      onMenu: () => transitionTo(this, 'MenuScene'),
+      isArmed: () => this.state === 'failed',
+    });
+
     this.cameras.main.fadeIn(280, 0, 0, 0);
-    this.resetState();
+    this.loadModels();
+  }
+
+  private loadModels(): void {
+    this.state = 'loading';
+    this.loadStatus.showLoading();
+    this.loadAttempt += 1;
+    const attempt = this.loadAttempt;
+    const current = () => attempt === this.loadAttempt && this.sys.isActive();
+    prepareDodgerModels(this).then(
+      (ship) => {
+        if (current()) {
+          this.ship = ship;
+          this.loadStatus.hide();
+          this.createPlayer();
+          this.resetState();
+        }
+      },
+      () => {
+        if (current()) {
+          this.state = 'failed';
+          this.loadStatus.showFailure();
+        }
+      }
+    );
+  }
+
+  private createPlayer(): void {
+    this.player = this.add
+      .image(WIDTH / 2, PLAYER_START_Y, MODEL_TEX.ship)
+      .setDisplaySize(SHIP_DISPLAY_SIZE, SHIP_DISPLAY_SIZE)
+      .setDepth(DEPTH.effects + 1);
+    this.thruster.startFollow(this.player, 0, PLAYER_SIZE / 2 - 6);
   }
 
   private resetState(): void {
@@ -312,7 +346,8 @@ export class GameScene extends Phaser.Scene {
     this.enemyBullets = [];
     this.player.x = WIDTH / 2;
     this.player.y = PLAYER_START_Y;
-    this.player.setVisible(true).setAlpha(1).setRotation(0);
+    this.player.setVisible(true).setAlpha(1);
+    this.roll = 0;
     this.prevPlayerX = WIDTH / 2;
     this.prevPlayerY = PLAYER_START_Y;
     this.dragging = false;
@@ -321,6 +356,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.ship && (this.state === 'playing' || this.state === 'won')) {
+      this.ship.tick(this.roll, Math.min(delta, MAX_DELTA_MS));
+    }
     if (this.state !== 'playing') {
       return;
     }
@@ -328,10 +366,7 @@ export class GameScene extends Phaser.Scene {
     const safeDelta = Math.min(delta, MAX_DELTA_MS);
     this.elapsedMs += safeDelta;
 
-    // The bank applied while steering (see movePlayerTo) relaxes back to level
-    // as soon as the thumb stops moving. Cosmetic only — the collision box is
-    // axis-aligned whatever the sprite is doing.
-    this.player.rotation = Phaser.Math.Linear(this.player.rotation, 0, Math.min(1, safeDelta / 110));
+    this.roll = settleRoll(this.roll, safeDelta);
 
     if (this.runPhase === 'field') {
       if (this.elapsedMs >= BOSS_TIME_MS) {
@@ -426,6 +461,7 @@ export class GameScene extends Phaser.Scene {
     for (const enemy of this.enemies) {
       enemy.prevX = enemy.sprite.x;
       enemy.elapsedMs += safeDelta;
+      enemy.sprite.setFrame(spinFrameAt(enemy.elapsedMs, enemy.spinStart));
       enemy.sprite.y += fallDistance;
       enemy.sprite.x = wobbleX(enemy.baseX, enemy.elapsedMs, ENEMY_WOBBLE_AMPLITUDE, ENEMY_WOBBLE_PERIOD_MS);
       enemy.halo.x = enemy.sprite.x;
@@ -625,6 +661,7 @@ export class GameScene extends Phaser.Scene {
         this.updateLivesPill();
         this.cameras.main.shake(140, 0.006);
         playSfx(this, 'hurt');
+        this.ship?.playHit();
       }
       if (result.dead) {
         this.triggerGameOver();
@@ -661,12 +698,9 @@ export class GameScene extends Phaser.Scene {
     const half = PLAYER_SIZE / 2;
     const next = Phaser.Math.Clamp(x, half, WIDTH - half);
     const nextY = Phaser.Math.Clamp(y, this.playerFloor, HEIGHT - half);
-    // Bank into the turn — the ship leans toward wherever the thumb pulls it.
-    // Horizontal only: a climb or dive should not roll the ship.
-    const lean = Phaser.Math.Clamp((next - this.player.x) * 0.03, -0.28, 0.28);
+    this.roll = rollForMove(next - this.player.x);
     this.player.x = next;
     this.player.y = nextY;
-    this.player.setRotation(lean);
   }
 
   private firePlayerBullet(): void {
@@ -707,9 +741,10 @@ export class GameScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(DEPTH.world - 1);
 
+    const spinStart = Phaser.Math.Between(0, SPIN_FRAMES - 1);
     const sprite = this.add
-      .image(baseX, -height, ensureShardTexture(this, color))
-      .setScale(isTank ? TANK_SCALE : ENEMY_SCALE)
+      .image(baseX, -height, shardSheetKey(color), spinStart)
+      .setDisplaySize(width, height)
       .setDepth(DEPTH.world);
 
     this.enemies.push({
@@ -719,6 +754,7 @@ export class GameScene extends Phaser.Scene {
       baseX,
       prevX: baseX,
       elapsedMs: 0,
+      spinStart,
       fireState: createSpawner(
         isTank ? TANK_MIN_FIRE_INTERVAL_MS : ENEMY_MIN_FIRE_INTERVAL_MS,
         isTank ? TANK_MAX_FIRE_INTERVAL_MS : ENEMY_MAX_FIRE_INTERVAL_MS

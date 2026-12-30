@@ -9,12 +9,12 @@ import { PALETTE, RADIUS, bodyStyle, displayStyle, labelStyle } from '../ui/them
 import {
   CAR_ART_HEIGHT,
   CAR_WIDTH,
-  SHIP_SIZE,
   TEX,
   ensureCarTexture,
   ensureFxTextures,
-  ensureShipTexture,
 } from '../ui/textures';
+import shipIconUrl from '../assets/models/ship-icon.png';
+import { SHIP_SIZE } from '../core/field';
 import { FISH_HEIGHT, FISH_WIDTH, ensureFishTexture } from '../ui/pondTextures';
 import { BOBBER_HEIGHT, BOBBER_WIDTH, ensureBobberTexture } from '../ui/reelTextures';
 import { NODE, ensureNodeGlyph } from '../ui/questTextures';
@@ -35,6 +35,7 @@ const CARD_SPACING = 13;
 const FIRST_CARD_Y = 366;
 const TWO_ROWS = { title: -14, tagline: 13, best: 0 };
 const THREE_ROWS = { title: -22, tagline: 2, best: 23 };
+const SHIP_ICON = 'menu-ship-icon';
 
 export class MenuScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -44,6 +45,10 @@ export class MenuScene extends Phaser.Scene {
 
   constructor() {
     super('MenuScene');
+  }
+
+  preload(): void {
+    this.load.image(SHIP_ICON, shipIconUrl);
   }
 
   create(): void {
@@ -227,7 +232,7 @@ export class MenuScene extends Phaser.Scene {
 
   private createIcon(icon: GameIcon): Phaser.GameObjects.Image {
     if (icon === 'ship') {
-      return this.add.image(0, 0, ensureShipTexture(this)).setDisplaySize(SHIP_SIZE * 1.2, SHIP_SIZE * 1.2);
+      return this.add.image(0, 0, SHIP_ICON).setDisplaySize(SHIP_SIZE * 1.5, SHIP_SIZE * 1.5);
     }
     if (icon === 'fish') {
       // Sized to sit inside the 80px badge plate with a little air around it.

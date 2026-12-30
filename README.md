@@ -15,7 +15,7 @@ Play it at <https://mouse2-0357d0.web.app>.
 
 ## How it is built
 
-Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrait frame scaled to fit the screen. Every sprite is drawn at runtime and every sound is synthesised, so there are no image or audio assets.
+Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrait frame scaled to fit the screen. Dodger's ship, hazard crystals and boss are 3D models built by Blender scripts in `art/` and rendered with three.js. Every other sprite is drawn at runtime, and every sound is synthesised.
 
 | Folder | Holds |
 |---|---|
@@ -23,6 +23,8 @@ Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrai
 | `src/scenes` | One Phaser scene per screen |
 | `src/ui` | Shared widgets, theme and drawn textures |
 | `src/audio` | Synthesised music and sound effects |
+| `src/assets/models` | Dodger's GLB models and menu icon, built by `art/` (see `art/README.md`) |
+| `art` | Headless Blender scripts that build the models |
 
 ## Deploy
 

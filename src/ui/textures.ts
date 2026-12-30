@@ -1,14 +1,6 @@
 import Phaser from 'phaser';
-import { SHARD_HEIGHT, SHARD_WIDTH } from '../core/field';
-import { BOSS_HEIGHT, BOSS_WIDTH } from '../core/boss';
 import { PALETTE, shade } from './theme';
 
-// Every sprite in the project is drawn here, once, into a canvas texture at
-// boot rather than shipped as an image asset. It keeps the repo asset-free
-// while still giving the games real artwork instead of flat rectangles, and
-// the results are ordinary textures — so they scale, tint and batch exactly
-// like loaded PNGs would.
-//
 // Tiling textures (grass, asphalt, lane dashes, kerbs, stars) are all
 // power-of-two sized: TileSprite needs a POT texture to use hardware repeat
 // under WebGL, and a non-POT one silently costs an extra canvas copy.
@@ -19,8 +11,6 @@ export const TEX = {
   starsNear: 'fx-stars-near',
   starsFar: 'fx-stars-far',
   topFade: 'fx-top-fade',
-  ship: 'dodger-ship',
-  boss: 'dodger-boss',
   sky: 'car-sky',
   sun: 'car-sun',
   hills: 'car-hills',
@@ -28,10 +18,6 @@ export const TEX = {
   palm: 'car-palm',
   boost: 'car-boost',
 } as const;
-
-export function shardTexture(color: number): string {
-  return `dodger-shard-${color.toString(16)}`;
-}
 
 export function carTexture(color: number): string {
   return `car-${color.toString(16)}`;
@@ -65,11 +51,6 @@ export function fillPolygon(g: Phaser.GameObjects.Graphics, points: number[][], 
     points.map(([x, y]) => new Phaser.Geom.Point(x, y)),
     true
   );
-}
-
-/** Pulls `points` toward `(cx, cy)` — used to inset a highlight facet. */
-function inset(points: number[][], cx: number, cy: number, factor: number): number[][] {
-  return points.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
 }
 
 // --- shared effects -------------------------------------------------------
@@ -136,134 +117,6 @@ export function ensureStarTextures(scene: Phaser.Scene): void {
       }
     });
   }
-}
-
-// --- Dodger ---------------------------------------------------------------
-
-// Sprite dimensions are exported from here because they are also the games'
-// collision boxes. Art and hitbox share one definition so a redraw can never
-// quietly make a sprite lie about how much space it takes up.
-export const SHIP_SIZE = 40;
-// The shard's size lives in core/field with the rest of the Dodger tuning, so
-// the tests that guard the field's difficulty can read it without importing
-// Phaser. Re-exported here so texture consumers still have one import.
-export { SHARD_WIDTH, SHARD_HEIGHT };
-
-/**
- * A swept-wing shuttle drawn to fill its whole 40x40 collision box — the art
- * and the hitbox are deliberately the same size, so nothing ever kills the
- * player through empty pixels.
- */
-export function ensureShipTexture(scene: Phaser.Scene): string {
-  return define(scene, TEX.ship, SHIP_SIZE, SHIP_SIZE, (g) => {
-    const hull: number[][] = [
-      [20, 0],
-      [27, 14],
-      [40, 34],
-      [33, 40],
-      [20, 32],
-      [7, 40],
-      [0, 34],
-      [13, 14],
-    ];
-
-    fillPolygon(g, hull, shade(PALETTE.cyan, -0.55));
-    fillPolygon(g, inset(hull, 20, 22, 0.88), PALETTE.cyan);
-    fillPolygon(g, inset(hull, 20, 18, 0.5), shade(PALETTE.cyan, 0.35));
-
-    // Cockpit.
-    g.fillStyle(0xffffff, 0.92);
-    g.fillEllipse(20, 15, 9, 12);
-    g.fillStyle(PALETTE.violet, 0.55);
-    g.fillEllipse(20, 16, 6, 8);
-
-    // Engine nozzles.
-    g.fillStyle(shade(PALETTE.cyan, 0.6), 1);
-    g.fillRect(14, 30, 4, 5);
-    g.fillRect(22, 30, 4, 5);
-  });
-}
-
-/** Hazard crystal, sized to exactly fill the obstacle's collision box. */
-export function ensureShardTexture(scene: Phaser.Scene, color: number): string {
-  return define(scene, shardTexture(color), SHARD_WIDTH, SHARD_HEIGHT, (g) => {
-    const w = SHARD_WIDTH;
-    const h = SHARD_HEIGHT;
-    const body: number[][] = [
-      [w * 0.5, 0],
-      [w, h * 0.3],
-      [w * 0.86, h * 0.94],
-      [w * 0.5, h],
-      [w * 0.14, h * 0.94],
-      [0, h * 0.3],
-    ];
-
-    fillPolygon(g, body, color);
-    // Left facet catches the light, right facet falls into shadow — enough to
-    // read as a solid object rather than a coloured silhouette.
-    fillPolygon(g, [body[0], body[4], body[5]], 0xffffff, 0.22);
-    fillPolygon(g, [body[0], body[1], body[2], [w * 0.5, h]], 0x000000, 0.22);
-
-    g.lineStyle(2, shade(color, 0.45), 0.9);
-    g.strokePoints(
-      body.map(([x, y]) => new Phaser.Geom.Point(x, y)),
-      true
-    );
-
-    g.fillStyle(0xffffff, 0.75);
-    g.fillCircle(w * 0.5, h * 0.28, 2.2);
-  });
-}
-
-/**
- * The final boss's hull, drawn at exactly its collision box's size as the
- * ship and the shards are.
- *
- * Deliberately the shard's silhouette inverted and widened: it reads as the
- * same family of threat, one rank up, rather than as a creature from another
- * game. Plated in a darkened rose so the phase tints (which brighten toward
- * white) have somewhere to travel.
- */
-export function ensureBossTexture(scene: Phaser.Scene): string {
-  return define(scene, TEX.boss, BOSS_WIDTH, BOSS_HEIGHT, (g) => {
-    const w = BOSS_WIDTH;
-    const h = BOSS_HEIGHT;
-    const base = shade(PALETTE.rose, -0.35);
-
-    // Wide, blunt wedge pointing down at the player.
-    const body: number[][] = [
-      [w * 0.08, 0],
-      [w * 0.92, 0],
-      [w, h * 0.38],
-      [w * 0.72, h * 0.88],
-      [w * 0.5, h],
-      [w * 0.28, h * 0.88],
-      [0, h * 0.38],
-    ];
-
-    fillPolygon(g, body, base);
-
-    // Armour plating: three bands across the hull, alternating light and
-    // shadow, so the body reads as solid rather than as a flat silhouette.
-    fillPolygon(g, [[w * 0.08, 0], [w * 0.92, 0], [w * 0.86, h * 0.22], [w * 0.14, h * 0.22]], 0xffffff, 0.16);
-    fillPolygon(g, [[w * 0.14, h * 0.22], [w * 0.86, h * 0.22], [w * 0.8, h * 0.5], [w * 0.2, h * 0.5]], 0x000000, 0.18);
-
-    // The core, and the two gun ports the fans come out of.
-    g.fillStyle(shade(PALETTE.rose, 0.5), 1);
-    g.fillCircle(w * 0.5, h * 0.52, h * 0.16);
-    g.fillStyle(0xffffff, 0.9);
-    g.fillCircle(w * 0.5, h * 0.52, h * 0.07);
-
-    g.fillStyle(shade(PALETTE.amber, -0.1), 1);
-    g.fillRect(w * 0.26, h * 0.62, w * 0.08, h * 0.14);
-    g.fillRect(w * 0.66, h * 0.62, w * 0.08, h * 0.14);
-
-    g.lineStyle(3, shade(PALETTE.rose, 0.25), 0.9);
-    g.strokePoints(
-      body.map(([x, y]) => new Phaser.Geom.Point(x, y)),
-      true
-    );
-  });
 }
 
 // --- Car Racer ------------------------------------------------------------

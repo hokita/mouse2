@@ -3,7 +3,8 @@ import { playSfx } from '../../audio/bus';
 import { WIDTH } from '../../gameConfig';
 import { PALETTE, shade } from '../../ui/theme';
 import { DEPTH } from '../../ui/widgets';
-import { TEX, ensureBossTexture, ensureFxTextures } from '../../ui/textures';
+import { TEX, ensureFxTextures } from '../../ui/textures';
+import { MODEL_TEX } from './modelTextures';
 import { createSpawner, retuneSpawner, tickSpawner } from '../../core/spawner';
 import type { SpawnerState } from '../../core/spawner';
 import { fanVelocities } from '../../core/spread';
@@ -92,7 +93,8 @@ export function spawnBoss(scene: Phaser.Scene): Boss {
     .setDepth(DEPTH.world - 1);
 
   const hull = scene.add
-    .image(minX, BOSS_SPAWN_Y, ensureBossTexture(scene))
+    .image(minX, BOSS_SPAWN_Y, MODEL_TEX.boss)
+    .setDisplaySize(BOSS_WIDTH, BOSS_HEIGHT)
     .setTint(PHASE_TINT[1])
     .setDepth(DEPTH.world);
 
