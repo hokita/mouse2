@@ -4,7 +4,7 @@ Blender scripts that build mouse2's 3D models. Dodger loads its models live from
 
 | Command | What it does |
 |---|---|
-| `BLENDER=/opt/homebrew/bin/blender pnpm models` | Rebuilds `ship.glb`, `shard.glb` and `boss.glb` headless, then renders `ship-icon.png` (the menu card icon) from `ship.glb`. About 7 s. |
+| `BLENDER=/opt/homebrew/bin/blender pnpm models` | Rebuilds `ship.glb`, `shard.glb` and `boss.glb` headless, then renders `ship-icon.png` (the menu card icon) from `ship.glb`, then bakes Car Racer's sprite sheet. About 30 s. |
 | `BLENDER=/opt/homebrew/bin/blender sh art/previews.sh <folder>` | Renders each committed GLB to PNGs: a three-quarter view and the in-game camera view |
 
 Built and checked with Blender 5.3.1. `pnpm test` checks each GLB against its triangle and byte budget, and checks the ship's clips and bones (`src/assets/models/__tests__/models.test.ts`), so CI needs no Blender.
@@ -21,17 +21,23 @@ A game's bake script puts `art/` on `sys.path` (`from sprites import atlas, stag
 
 | Module | What it does |
 |---|---|
-| `sprites/stage.py` | Render settings (Eevee, transparent film, Standard view), world and sun lights, an orthographic camera at a pitch, and `fit_bottom_centre`, which frames a model so every given yaw fits and its foot sits at the bottom centre: the origin Phaser sprites use with `setOrigin(0.5, 1)` |
+| `sprites/stage.py` | Render settings (Eevee, transparent film, Standard view), world and sun lights, an orthographic camera at a pitch, and `fit_bottom_centre`, which frames a model so every vertex at every given yaw fits and its foot sits at the bottom centre: the origin Phaser sprites use with `setOrigin(0.5, 1)` |
 | `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON |
 | `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
 
 Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -t art` tests the packing; CI runs it.
 
+| Sheet | Script | Frames | Budget |
+|---|---|---|---|
+| `car` | `car/bake_car.py` (models `car/car_model.py`, `car/palm_model.py`) | Player amber with white stripes, traffic rose, violet and cyan, each at 7 steer angles from −10° to +10°, 180×150; palms `palm-0` and `palm-1`, 312×516 | Sheet 220 KB, 2048 px a side; `car.glb` 12,000 tris, 256 KB; each palm 4,000 tris, 96 KB |
+
+Frames are 3× the size the game shows them at (`ART_DETAIL` in `src/scenes/car/carSprites.ts`). The GLBs next to each bake script are the baked models, kept so they can be inspected or loaded live later; the game loads only the sheet.
+
 ## Sources and licences
 
 | Asset | Source | Licence |
 |---|---|---|
-| All three models | Built from scratch by the scripts in this folder | Same as this repository |
+| All models and sprite sheets | Built from scratch by the scripts in this folder | Same as this repository |
 | Third-party models, textures, fonts or HDRIs | None used | n/a |
 
 Blender's output files are not covered by Blender's GPL. three.js, which renders the models in the game, is MIT.

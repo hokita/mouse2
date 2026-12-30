@@ -6,3 +6,4 @@ for model in ship shard boss; do
   "$BLENDER" -b --factory-startup --python "art/$model/build_$model.py"
 done
 "$BLENDER" -b --factory-startup --python art/render_icon.py
+"$BLENDER" -b --factory-startup --python art/car/bake_car.py

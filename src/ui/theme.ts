@@ -71,8 +71,6 @@ export const PALETTE = {
   asphaltDark: 0x666674,
   laneLine: 0xf7f9ff,
   kerbRed: 0xe23c3c,
-  palmTrunk: 0x7b5536,
-  palmFrond: 0x1e7a49,
 
   /** Fish Catch's world — a night pond, lit from under the surface. The
    * backdrop stays as dark as the other games' sky so the menu and the three

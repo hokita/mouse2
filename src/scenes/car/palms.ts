@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensurePalmTexture } from '../../ui/textures';
+import { ART_DETAIL, CAR_SPRITES, PALM_FRAMES } from './carSprites';
 import { DEPTH } from '../../ui/widgets';
 import { ROAD_WIDTH } from './road';
 import type { Road } from './road';
@@ -42,7 +42,7 @@ export interface PalmAvenue {
 }
 
 export function createPalmAvenue(scene: Phaser.Scene, road: Road): PalmAvenue {
-  const texture = ensurePalmTexture(scene);
+  let planted = 0;
   let palms: Palm[] = [];
   /** Metres since the last one was planted. */
   let sinceLast = 0;
@@ -54,7 +54,7 @@ export function createPalmAvenue(scene: Phaser.Scene, road: Road): PalmAvenue {
     const at = road.place(palm.z, palm.side * VERGE_OFFSET);
     palm.image
       .setPosition(at.x, at.y)
-      .setScale(at.scale * PALM_SCALE)
+      .setScale((at.scale * PALM_SCALE) / ART_DETAIL)
       .setAlpha(1 - at.fog)
       // Hidden along with the road it is planted on, when that is over a brow.
       .setVisible(at.visible)
@@ -67,7 +67,10 @@ export function createPalmAvenue(scene: Phaser.Scene, road: Road): PalmAvenue {
     const palm: Palm = {
       // Origin at the foot of the trunk: that is the point standing on the
       // ground, and so the point the perspective is about.
-      image: scene.add.image(0, 0, texture).setOrigin(0.5, 1),
+      image: scene.add
+        .image(0, 0, CAR_SPRITES, PALM_FRAMES[planted++ % PALM_FRAMES.length])
+        .setOrigin(0.5, 1)
+        .setFlipX(side > 0),
       z,
       side,
     };

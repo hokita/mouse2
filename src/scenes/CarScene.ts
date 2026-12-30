@@ -10,16 +10,14 @@ import { laneCenterX, pickSpawnLane } from '../core/lanes';
 import { depthOfPixels } from '../core/perspective';
 import { createSpawner, tickSpawner } from '../core/spawner';
 import type { SpawnerState } from '../core/spawner';
+import { steerFrameIndex } from '../core/steer';
 import { sweepX, sweepY } from '../core/sweep';
 import { WIDTH } from '../gameConfig';
 import { PALETTE } from '../ui/theme';
 import {
   BOOST_SIZE,
-  CAR_ART_HEIGHT,
-  CAR_WIDTH,
   TEX,
   ensureBoostTexture,
-  ensureCarTexture,
   ensureFxTextures,
 } from '../ui/textures';
 import {
@@ -31,6 +29,17 @@ import {
   transitionTo,
 } from '../ui/widgets';
 import type { GameOverOverlay, StatPill } from '../ui/widgets';
+import {
+  CAR_ART_HEIGHT,
+  CAR_ART_WIDTH,
+  CAR_SPRITES,
+  CAR_WIDTH,
+  STEER_FRAMES,
+  STRAIGHT,
+  carFrame,
+  loadCarSprites,
+} from './car/carSprites';
+import type { Livery } from './car/carSprites';
 import { createPalmAvenue } from './car/palms';
 import type { PalmAvenue } from './car/palms';
 import { CAMERA, LANE_COUNT, PLAYER_Y, ROAD_LEFT, ROAD_WIDTH, createRoad } from './car/road';
@@ -40,15 +49,15 @@ import type { Sky } from './car/sky';
 
 const ACCENT = PALETTE.amber;
 
-/** The player's car — exported so the menu can show the real thing. */
-export const PLAYER_CAR_COLOR = PALETTE.amber;
-
 // Deliberately no amber here: that is the player's own paint job, and traffic
 // that shares it is traffic you stop seeing. No mint either — that belongs to
 // the speed pickups, and a pickup you read as a car is one you swerve around.
 // Each of these also stays clear of the white lane markings and of the warm
 // grey asphalt behind them.
-const TRAFFIC_COLORS = [PALETTE.rose, PALETTE.violet, PALETTE.cyan];
+const TRAFFIC_LIVERIES: Livery[] = ['rose', 'violet', 'cyan'];
+const MAX_LEAN = 0.2;
+const LEAN_PER_PIXEL = 0.022;
+const LEAN_SETTLE_MS = 110;
 
 const MIN_SPAWN_INTERVAL_MS = 550;
 const MAX_SPAWN_INTERVAL_MS = 1100;
@@ -174,6 +183,7 @@ export class CarScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Image;
   private playerShadow!: Phaser.GameObjects.Image;
   private prevPlayerX!: number;
+  private lean = 0;
   private traffic: RoadThing[] = [];
   private boosts: RoadThing[] = [];
   private road!: Road;
@@ -195,6 +205,10 @@ export class CarScene extends Phaser.Scene {
 
   constructor() {
     super('CarScene');
+  }
+
+  preload(): void {
+    loadCarSprites(this);
   }
 
   create(): void {
@@ -220,9 +234,9 @@ export class CarScene extends Phaser.Scene {
     // Standing on the road at depth zero, seen from behind — which is the one
     // view of it the player ever has.
     this.player = this.add
-      .image(startX, PLAYER_Y, ensureCarTexture(this, PLAYER_CAR_COLOR, { stripe: true }))
+      .image(startX, PLAYER_Y, CAR_SPRITES, carFrame('player', STRAIGHT))
       .setOrigin(0.5, 1)
-      .setDisplaySize(CAR_WIDTH, CAR_ART_HEIGHT)
+      .setDisplaySize(CAR_ART_WIDTH, CAR_ART_HEIGHT)
       .setDepth(PLAYER_DEPTH);
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.handlePointerDown(pointer));
@@ -293,6 +307,7 @@ export class CarScene extends Phaser.Scene {
     // the rotation it is still driving.
     this.tweens.killTweensOf(this.player);
     this.player.setVisible(true).setRotation(0);
+    this.leanTo(0);
     this.playerShadow.setVisible(true);
     this.steerTo(startX, { lean: false });
     this.prevPlayerX = startX;
@@ -320,7 +335,7 @@ export class CarScene extends Phaser.Scene {
     // still a frame behind would leave the traffic sliding about on it.
     this.road.advance(travel);
 
-    this.player.rotation = Phaser.Math.Linear(this.player.rotation, 0, Math.min(1, safeDelta / 110));
+    this.leanTo(Phaser.Math.Linear(this.lean, 0, Math.min(1, safeDelta / LEAN_SETTLE_MS)));
 
     // A bend throws the car toward the outside of it. The road's own curve is
     // the only input: no bend, no drift.
@@ -421,6 +436,14 @@ export class CarScene extends Phaser.Scene {
    * row is the one the road is full width at, so these are its edges as drawn,
    * with no projection needed.
    */
+  private leanTo(lean: number): void {
+    this.lean = lean;
+    const frame = carFrame('player', steerFrameIndex(lean, MAX_LEAN, STEER_FRAMES));
+    if (this.player.frame.name !== frame) {
+      this.player.setFrame(frame);
+    }
+  }
+
   private steerTo(x: number, options: { lean?: boolean } = {}): void {
     const half = CAR_WIDTH / 2;
     const next = Phaser.Math.Clamp(x, ROAD_LEFT + half, ROAD_LEFT + ROAD_WIDTH - half);
@@ -428,7 +451,7 @@ export class CarScene extends Phaser.Scene {
       // Lean into the lane change. Cosmetic — the collision box stays square
       // on. Drifting on a bend does not get one: the car is being carried
       // sideways, not turned.
-      this.player.setRotation(Phaser.Math.Clamp((next - this.player.x) * 0.022, -0.2, 0.2));
+      this.leanTo(Phaser.Math.Clamp((next - this.player.x) * LEAN_PER_PIXEL, -MAX_LEAN, MAX_LEAN));
     }
     this.player.x = next;
     this.playerShadow.x = next;
@@ -459,7 +482,7 @@ export class CarScene extends Phaser.Scene {
       return;
     }
 
-    const color = TRAFFIC_COLORS[Phaser.Math.Between(0, TRAFFIC_COLORS.length - 1)];
+    const livery = TRAFFIC_LIVERIES[Phaser.Math.Between(0, TRAFFIC_LIVERIES.length - 1)];
 
     // The shadow pools under the car rather than trailing off to one side:
     // the only light worth drawing for is the sun on the vanishing point
@@ -471,9 +494,9 @@ export class CarScene extends Phaser.Scene {
       .setAlpha(0.42);
 
     const body = this.add
-      .image(0, 0, ensureCarTexture(this, color))
+      .image(0, 0, CAR_SPRITES, carFrame(livery, STRAIGHT))
       .setOrigin(0.5, 1)
-      .setDisplaySize(CAR_WIDTH, CAR_ART_HEIGHT);
+      .setDisplaySize(CAR_ART_WIDTH, CAR_ART_HEIGHT);
 
     const car: RoadThing = {
       // The container's own origin is where the car meets the road, which is

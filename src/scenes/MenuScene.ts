@@ -7,10 +7,7 @@ import { GAMES } from '../games';
 import type { GameEntry, GameIcon } from '../games';
 import { PALETTE, RADIUS, bodyStyle, displayStyle, labelStyle } from '../ui/theme';
 import {
-  CAR_ART_HEIGHT,
-  CAR_WIDTH,
   TEX,
-  ensureCarTexture,
   ensureFxTextures,
 } from '../ui/textures';
 import shipIconUrl from '../assets/models/ship-icon.png';
@@ -20,7 +17,7 @@ import { BOBBER_HEIGHT, BOBBER_WIDTH, ensureBobberTexture } from '../ui/reelText
 import { NODE, ensureNodeGlyph } from '../ui/questTextures';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
-import { PLAYER_CAR_COLOR } from './CarScene';
+import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, carFrame, loadCarSprites } from './car/carSprites';
 import { FISH_COLORS } from './FishScene';
 
 // Sized around five cards. The stack is now the tallest thing on this screen,
@@ -49,6 +46,7 @@ export class MenuScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image(SHIP_ICON, shipIconUrl);
+    loadCarSprites(this);
   }
 
   create(): void {
@@ -265,7 +263,7 @@ export class MenuScene extends Phaser.Scene {
     // shape than the top-down car that used to sit here.
     const scale = 1.15;
     return this.add
-      .image(0, 0, ensureCarTexture(this, PLAYER_CAR_COLOR, { stripe: true }))
-      .setDisplaySize(CAR_WIDTH * scale, CAR_ART_HEIGHT * scale);
+      .image(0, 0, CAR_SPRITES, carFrame('player', STRAIGHT))
+      .setDisplaySize(CAR_ART_WIDTH * scale, CAR_ART_HEIGHT * scale);
   }
 }

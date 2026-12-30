@@ -3,9 +3,10 @@ import math
 import bpy
 import common
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Euler, Vector
+from mathutils import Euler
 
 FIT_MARGIN = 0.03
+FOOT_MARGIN = 0.005
 
 
 def configure(width, height, samples=64):
@@ -60,8 +61,8 @@ def projected_bounds(cam, obj, yaws):
     for yaw in yaws:
         obj.rotation_euler = (0, 0, yaw)
         bpy.context.view_layer.update()
-        for corner in obj.bound_box:
-            p = world_to_camera_view(scene, cam, obj.matrix_world @ Vector(corner))
+        for vertex in obj.data.vertices:
+            p = world_to_camera_view(scene, cam, obj.matrix_world @ vertex.co)
             us.append(p.x)
             vs.append(p.y)
     obj.rotation_euler = (0, 0, 0)
@@ -86,11 +87,11 @@ def fit_bottom_centre(cam, obj, yaws=(0.0,), probe_scale=10.0):
     u0, u1, v0, v1 = projected_bounds(cam, obj, yaws)
     probe_w, probe_h = frame_size(probe_scale, aspect)
     need_w = 2 * max(abs(u0 - 0.5), abs(u1 - 0.5)) * probe_w * (1 + 2 * FIT_MARGIN)
-    need_h = (v1 - v0) * probe_h * (1 + 2 * FIT_MARGIN)
+    need_h = (v1 - v0) * probe_h * (1 + FIT_MARGIN + FOOT_MARGIN)
     fitted = ortho_for(need_w, need_h, aspect)
     _, fitted_h = frame_size(fitted, aspect)
     cam.data.ortho_scale = fitted
-    cam.data.shift_y = ((v0 - 0.5) * probe_h + (0.5 - FIT_MARGIN) * fitted_h) / fitted
+    cam.data.shift_y = ((v0 - 0.5) * probe_h + (0.5 - FOOT_MARGIN) * fitted_h) / fitted
     bpy.context.view_layer.update()
 
 
