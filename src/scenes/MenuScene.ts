@@ -14,7 +14,8 @@ import shipIconUrl from '../assets/models/ship-icon.png';
 import { SHIP_SIZE } from '../core/field';
 import { FISH_HEIGHT, FISH_WIDTH } from '../ui/pondTextures';
 import fishIconUrl from '../assets/sprites/fish-icon.webp';
-import { BOBBER_HEIGHT, BOBBER_WIDTH, ensureBobberTexture } from '../ui/reelTextures';
+import { loadReelSprites } from '../ui/reelTextures';
+import { BOBBER_HEIGHT, BOBBER_WIDTH, REEL_ATLAS, bobberFrameFor } from '../core/reelSprites';
 import { NODE, ensureNodeGlyph } from '../ui/questTextures';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
@@ -49,6 +50,7 @@ export class MenuScene extends Phaser.Scene {
     this.load.image(SHIP_ICON, shipIconUrl);
     loadCarSprites(this);
     this.load.image(FISH_ICON, fishIconUrl);
+    loadReelSprites(this);
   }
 
   create(): void {
@@ -251,7 +253,7 @@ export class MenuScene extends Phaser.Scene {
       // other badges — at fish scale it would read as a distant buoy.
       const scale = 1.5;
       return this.add
-        .image(0, 0, ensureBobberTexture(this))
+        .image(0, 0, REEL_ATLAS, bobberFrameFor('idle'))
         .setDisplaySize(BOBBER_WIDTH * scale, BOBBER_HEIGHT * scale);
     }
     // The car badge gets more enlargement than the ship or the fish: it is

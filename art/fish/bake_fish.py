@@ -13,6 +13,7 @@ from mathutils import Matrix, Vector
 from sprites import atlas, stage
 from sprites.centre import fit_centre, mesh_points
 from sprites.night import moonlit
+from sprites.shapes import sphere, tube
 from sprites.nodes import map_range, mix_rgb, position, ramp, set_wet, shade, waterline
 
 LOOKS = {
@@ -156,31 +157,6 @@ def body(mat):
     return common.finish(obj, sharp_degrees=180.0)
 
 
-def tube(name, points, radius, mat, segments=6):
-    bm = bmesh.new()
-    sections = []
-    for i, p in enumerate(points):
-        ahead = points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]
-        ahead.normalize()
-        side = ahead.cross(Vector((0, 1, 0)))
-        if side.length < 1e-4:
-            side = ahead.cross(Vector((1, 0, 0)))
-        side.normalize()
-        up = ahead.cross(side)
-        taper = math.sin(math.pi * (0.15 + 0.7 * i / (len(points) - 1)))
-        sections.append([p + (side * math.cos(a) + up * math.sin(a)) * radius * taper for a in (2 * math.pi * k / segments for k in range(segments))])
-    common.loft(bm, sections)
-    return common.finish(common.mesh_object(name, bm, [mat]), sharp_degrees=180.0)
-
-
-def sphere(name, centre, radius, mat, scale=(1, 1, 1), segments=12, rings=8):
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=rings, radius=radius)
-    bmesh.ops.scale(bm, vec=scale, verts=bm.verts)
-    bmesh.ops.translate(bm, vec=centre, verts=bm.verts)
-    return common.finish(common.mesh_object(name, bm, [mat]), sharp_degrees=180.0)
-
-
 def star(name, centre, size, mat):
     bm = bmesh.new()
     points = []
@@ -206,7 +182,11 @@ def eyes(side, mats):
 def details(side, mats):
     gill = [surface(0.54 - 0.11 * math.sin(math.radians(a)), a, side, lift=1.01) for a in range(62, 140, 8)]
     mouth = [surface(0.985 - 0.035 * math.sin(math.radians(a)), a, side, lift=1.04) for a in range(120, 172, 6)]
-    return [tube("Gill", gill, 0.016, mats["ink"]), tube("Mouth", mouth, 0.022, mats["ink"])]
+    return [tube("Gill", gill, tapered(0.016, len(gill)), mats["ink"]), tube("Mouth", mouth, tapered(0.022, len(mouth)), mats["ink"])]
+
+
+def tapered(radius, count):
+    return [radius * math.sin(math.pi * (0.15 + 0.7 * i / (count - 1))) for i in range(count)]
 
 
 def pectoral(side, mat):

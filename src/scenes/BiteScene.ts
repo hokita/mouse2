@@ -13,27 +13,32 @@ import type { TensionConfig, TensionState } from '../core/tension';
 import { WIDTH, HEIGHT } from '../gameConfig';
 import { FISH_HEIGHT, FISH_WIDTH, fishAnimation, loadFishSprites } from '../ui/pondTextures';
 import { FISH_ATLAS, FLICK_FRAMES } from '../core/pondSprites';
-import type { FishLook, FishWater } from '../core/pondSprites';
 import {
   BOAT_HEIGHT,
   BOAT_WIDTH,
   BOBBER_HEIGHT,
   BOBBER_WIDTH,
+  HOOK_FRAME,
   HOOK_HEIGHT,
   HOOK_WIDTH,
+  REEL_ATLAS,
+  ROD_TIP_X,
+  ROD_TIP_Y,
+  bobberFrameFor,
+  boatFrameFor,
+} from '../core/reelSprites';
+import type { ReelPhase } from '../core/reelSprites';
+import type { FishLook, FishWater } from '../core/pondSprites';
+import {
   MARK_BOAT_HEIGHT,
   MARK_BOAT_WIDTH,
   MARK_FISH_HEIGHT,
   MARK_FISH_WIDTH,
   REEL_TEX,
-  ROD_TIP_X,
-  ROD_TIP_Y,
-  ensureBoatTexture,
-  ensureBobberTexture,
   ensureBubbleTexture,
-  ensureHookTexture,
   ensureMarkTextures,
   ensureRayTexture,
+  loadReelSprites,
 } from '../ui/reelTextures';
 import { PALETTE, RADIUS, displayStyle, labelStyle, shade } from '../ui/theme';
 import { TEX, ensureFxTextures, ensureGradient, ensureStarTextures } from '../ui/textures';
@@ -196,7 +201,7 @@ const BOAT_TILT_MAX_DEG = 8;
 /** The hull is heavy: it leans into the load and rights itself, never snaps. */
 const BOAT_TILT_EASE_MS = 130;
 
-type Phase = 'idle' | 'casting' | 'waiting' | 'fighting' | 'resolving' | 'done';
+type Phase = ReelPhase;
 
 interface FightBars {
   container: Phaser.GameObjects.Container;
@@ -265,22 +270,20 @@ export class BiteScene extends Phaser.Scene {
 
   preload(): void {
     loadFishSprites(this);
+    loadReelSprites(this);
   }
 
   create(): void {
     ensureFxTextures(this);
     ensureStarTextures(this);
-    ensureBoatTexture(this);
-    ensureBobberTexture(this);
     ensureBubbleTexture(this);
     ensureRayTexture(this);
-    ensureHookTexture(this);
     ensureMarkTextures(this);
 
     this.createBackdrop();
 
     this.boat = this.add
-      .image(BOAT_X, BOAT_Y, REEL_TEX.boat)
+      .image(BOAT_X, BOAT_Y, REEL_ATLAS, boatFrameFor('idle'))
       .setDisplaySize(BOAT_WIDTH, BOAT_HEIGHT)
       .setDepth(DEPTH.world + 1);
     this.tweens.add({
@@ -299,12 +302,12 @@ export class BiteScene extends Phaser.Scene {
     this.line = this.add.graphics().setDepth(DEPTH.world + 3);
 
     this.bobber = this.add
-      .image(0, 0, REEL_TEX.bobber)
+      .image(0, 0, REEL_ATLAS, bobberFrameFor('idle'))
       .setDisplaySize(BOBBER_WIDTH, BOBBER_HEIGHT)
       .setDepth(DEPTH.world + 1);
 
     this.hook = this.add
-      .image(0, 0, REEL_TEX.hook)
+      .image(0, 0, REEL_ATLAS, HOOK_FRAME)
       .setDisplaySize(HOOK_WIDTH, HOOK_HEIGHT)
       .setDepth(DEPTH.world + 1)
       .setVisible(false);
@@ -718,15 +721,19 @@ export class BiteScene extends Phaser.Scene {
   private rodTipX(): number {
     const r = this.boat.rotation;
     return (
-      this.boat.x + ROD_TIP_X * this.boat.scaleX * Math.cos(r) - ROD_TIP_Y * this.boat.scaleY * Math.sin(r)
+      this.boat.x + ROD_TIP_X * this.boatScale() * Math.cos(r) - ROD_TIP_Y * this.boatScale() * Math.sin(r)
     );
   }
 
   private rodTipY(): number {
     const r = this.boat.rotation;
     return (
-      this.boat.y + ROD_TIP_X * this.boat.scaleX * Math.sin(r) + ROD_TIP_Y * this.boat.scaleY * Math.cos(r)
+      this.boat.y + ROD_TIP_X * this.boatScale() * Math.sin(r) + ROD_TIP_Y * this.boatScale() * Math.cos(r)
     );
+  }
+
+  private boatScale(): number {
+    return this.boat.displayWidth / BOAT_WIDTH;
   }
 
   private setHint(text: string, color: number = PALETTE.muted): void {
@@ -828,6 +835,8 @@ export class BiteScene extends Phaser.Scene {
     const sway = Math.sin(this.swayMs * BOAT_SWAY_RATE) * BOAT_SWAY_DEG * (1 - 0.6 * tension);
     const judder = Math.sin(this.swayMs * 0.05) * tensionStrain(tension) * 0.7;
     this.boat.angle = sway + this.boatTiltDeg + judder + this.boatFlick.deg;
+    this.boat.setFrame(boatFrameFor(this.phase), false, false);
+    this.bobber.setFrame(bobberFrameFor(this.phase), false, false);
   }
 
   /** Everything the bobber does on its own, per phase — jitter and sway ride

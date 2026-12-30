@@ -26,7 +26,7 @@ A game's bake script puts `art/` on `sys.path` (`from sprites import atlas, stag
 | `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON; `max_width` widens the sheet past 1024 px |
 | `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
 
-`sprites/centre.py` frames a model centred in its cell (for sprites with `setOrigin(0.5)`), `sprites/nodes.py` holds shader-node helpers and the `Wet` waterline tint, and `sprites/night.py` is the moonlit light rig the pond games share.
+`sprites/centre.py` frames a model centred in its cell (for sprites with `setOrigin(0.5)`), `sprites/nodes.py` holds shader-node helpers and the `Wet` waterline tint, and `sprites/night.py` is the moonlit light rig the pond games share; `sprites/shapes.py` lofts tubes and spheres.
 
 Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -t art` tests the packing; CI runs it.
 
@@ -34,6 +34,7 @@ Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/a
 |---|---|---|---|
 | `fish` | `fish/bake_fish.py` (rig `Body` › `Tail` › `Fin`, clip `Flick`) | 6 looks (cyan, mint, violet, rose, amber, gold; gold has longer fins, glints and a warm glow) × wet/dry × 4 tail-flick poses, 228×156 (3× the 76×52 tap size). Also writes the menu badge `fish-icon.webp` from `mint-dry-1` | Sheet 300 KB, 2048 px a side; `fish.glb` 5,000 tris, 200 KB |
 | `pond` | `pond/bake_pond.py` | `can` 132×168 (3× its 44×56 tap size, wet at the base); `lily-0` to `lily-3` (notch turned 90° each) and `lily-bloom`, 160×160; `reeds` 192×300 | Sheet 120 KB, 1024×512; `can.glb` and `reeds.glb` 1,500 tris, `lily.glb` 3,000 |
+| `reel` | `boat/bake_boat.py` (models `boat.glb`, `bobber.glb`, `hook.glb`) | Rowboat with a faceless moonlit angler, a stern lantern and a rod in 3 poses, `boat-idle`, `boat-cast`, `boat-reel`, 420×252; each pose rebuilds the arms and rod toward one fixed rod tip, whose pixel the bake writes into each boat frame as `rodTip` and a test holds to `ROD_TIP_X`, `ROD_TIP_Y`; `bobber` and `bobber-dip`, 78×108; `hook` with its worm, 54×78 | Sheet 120 KB, 1024×512; `boat.glb` 8,000 tris, 256 KB; bobber and hook 2,000 tris each |
 | `car` | `car/bake_car.py` (models `car/car_model.py`, `car/palm_model.py`) | Player amber with white stripes, traffic rose, violet and cyan, each at 7 steer angles from −10° to +10°, 180×150; palms `palm-0` and `palm-1`, 312×516 | Sheet 220 KB, 2048 px a side; `car.glb` 12,000 tris, 256 KB; each palm 4,000 tris, 96 KB |
 | `sigil-foes` | `sigil/bake_sigil.py` (models `sigil/foes/<shape>.py`) | Each of the nine foes in `idle-0`, `idle-1` and `hit`, 312×312 (3× the 104 px it is shown at), named `<shape>-<pose>`, packed 2048 px wide | Sheet 450 KB, 2048 px a side; each foe 8,000 tris, 160 KB, the crown boss 12,000 and 240 KB |
 | `sigil-heroes` | `sigil/bake_sigil.py` (models `sigil/heroes/<id>.py`) | One bust per hero, 160×160, named by hero id | Sheet 120 KB; each bust 8,000 tris, 160 KB |

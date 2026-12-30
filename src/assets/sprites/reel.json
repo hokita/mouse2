@@ -1,0 +1,145 @@
+{
+ "frames": {
+  "boat-idle": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 252
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 252
+   },
+   "sourceSize": {
+    "w": 420,
+    "h": 252
+   },
+   "rodTip": {
+    "x": 378.0,
+    "y": 18.0
+   }
+  },
+  "boat-cast": {
+   "frame": {
+    "x": 422,
+    "y": 0,
+    "w": 420,
+    "h": 252
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 252
+   },
+   "sourceSize": {
+    "w": 420,
+    "h": 252
+   },
+   "rodTip": {
+    "x": 378.0,
+    "y": 18.0
+   }
+  },
+  "boat-reel": {
+   "frame": {
+    "x": 0,
+    "y": 254,
+    "w": 420,
+    "h": 252
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 420,
+    "h": 252
+   },
+   "sourceSize": {
+    "w": 420,
+    "h": 252
+   },
+   "rodTip": {
+    "x": 378.0,
+    "y": 18.0
+   }
+  },
+  "bobber": {
+   "frame": {
+    "x": 422,
+    "y": 254,
+    "w": 78,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 108
+   }
+  },
+  "bobber-dip": {
+   "frame": {
+    "x": 502,
+    "y": 254,
+    "w": 78,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 78,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 78,
+    "h": 108
+   }
+  },
+  "hook": {
+   "frame": {
+    "x": 582,
+    "y": 254,
+    "w": 54,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 54,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 54,
+    "h": 78
+   }
+  }
+ },
+ "meta": {
+  "image": "reel.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 842,
+   "h": 506
+  },
+  "scale": "1"
+ }
+}

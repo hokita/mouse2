@@ -8,11 +8,6 @@ import fishAtlasUrl from '../assets/sprites/fish.json?url';
 import pondSheetUrl from '../assets/sprites/pond.webp';
 import pondAtlasUrl from '../assets/sprites/pond.json?url';
 
-// Fish Catch's art, kept apart from the shared effects and the other two
-// games. It is the largest single set in the project — a pond, its scenery
-// and everything that surfaces out of it — and ui/textures.ts was already the
-// biggest file here before it grew a world.
-
 export const POND_TEX = {
   back: 'pond-back',
   lip: 'pond-lip',

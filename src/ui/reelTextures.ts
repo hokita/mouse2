@@ -1,180 +1,18 @@
 import Phaser from 'phaser';
-import { PALETTE, shade } from './theme';
 import { define, fillPolygon } from './textures';
-
-// Big Bite's art: a rowboat on the night waterline and the tackle that hangs
-// off it. Kept apart from the pond set the same way the pond is kept apart
-// from the road — each world's sprites live with that world.
+import { REEL_ATLAS } from '../core/reelSprites';
+import reelSheetUrl from '../assets/sprites/reel.webp';
+import reelAtlasUrl from '../assets/sprites/reel.json?url';
 
 export const REEL_TEX = {
-  boat: 'reel-boat',
-  bobber: 'reel-bobber',
   bubble: 'reel-bubble',
   ray: 'reel-ray',
-  hook: 'reel-hook',
   markFish: 'reel-mark-fish',
   markBoat: 'reel-mark-boat',
 } as const;
 
-export const BOAT_WIDTH = 140;
-export const BOAT_HEIGHT = 84;
-
-/**
- * Where the rod tip sits relative to the boat sprite's centre. The scene
- * anchors the fishing line here every frame, so these must stay in step with
- * the rod drawn in ensureBoatTexture — negate X when the boat is flipped.
- *
- * These stay in the sprite's own frame: the scene rotates the offset by the
- * hull's angle before using it, because Big Bite leans the boat under load.
- */
-export const ROD_TIP_X = 56;
-export const ROD_TIP_Y = -36;
-
-/**
- * A rowboat in profile with an angler and a rod reaching out over the bow.
- *
- * The palette leans on the project's surface blues rather than daylight wood:
- * everything on this screen is lit by the same overhead moon as the pond, and
- * a brown boat under that moon would read as the one object lit by some other
- * sun. The angler is a plain silhouette — at 140px any face would be four
- * smudged pixels, and a shape the player completes themselves ages better.
- */
-export function ensureBoatTexture(scene: Phaser.Scene): string {
-  return define(scene, REEL_TEX.boat, BOAT_WIDTH, BOAT_HEIGHT, (g) => {
-    const hull = shade(PALETTE.surfaceEdge, -0.25);
-
-    // Hull: a shallow trapezoid, then planking lines, then the gunwale strip.
-    fillPolygon(g, [
-      [6, 52],
-      [134, 52],
-      [112, 76],
-      [28, 76],
-    ], hull);
-    g.lineStyle(1.5, shade(hull, -0.35), 0.9);
-    g.beginPath();
-    g.moveTo(16, 60);
-    g.lineTo(124, 60);
-    g.moveTo(24, 68);
-    g.lineTo(116, 68);
-    g.strokePath();
-
-    // The gunwale carries the game's accent, the same way the player car
-    // carries Car Racer's — it is what makes the boat this game's boat.
-    g.fillStyle(PALETTE.violet, 0.85);
-    g.fillRect(6, 50, 128, 4);
-    // Moonlight along the top edge, agreeing with every other rim light.
-    g.fillStyle(PALETTE.moon, 0.4);
-    g.fillRect(6, 50, 128, 1.5);
-
-    // The angler, seated amidships: back, head, and a knit cap.
-    const body = 0x11142b;
-    g.fillStyle(body, 1);
-    g.fillEllipse(52, 42, 30, 26);
-    g.fillCircle(58, 24, 8);
-    g.fillStyle(shade(PALETTE.violet, -0.35), 1);
-    g.fillEllipse(58, 19, 15, 8);
-    // Moon rim on the head and shoulders, so the silhouette has a far side.
-    g.lineStyle(1.5, PALETTE.moon, 0.35);
-    g.beginPath();
-    g.arc(58, 24, 8, Phaser.Math.DegToRad(-100), Phaser.Math.DegToRad(20));
-    g.strokePath();
-
-    // The rod, in two segments so it reads as flexed under the line's weight.
-    // Its tip is the (ROD_TIP_X, ROD_TIP_Y) the scene ties the line to.
-    g.lineStyle(3, 0x39415c, 1);
-    g.beginPath();
-    g.moveTo(60, 34);
-    g.lineTo(100, 15);
-    g.strokePath();
-    g.lineStyle(2, 0x39415c, 1);
-    g.beginPath();
-    g.moveTo(100, 15);
-    g.lineTo(126, 6);
-    g.strokePath();
-    g.lineStyle(1, PALETTE.moon, 0.5);
-    g.beginPath();
-    g.moveTo(61, 32.5);
-    g.lineTo(125, 5.5);
-    g.strokePath();
-  });
-}
-
-export const BOBBER_WIDTH = 26;
-export const BOBBER_HEIGHT = 36;
-
-/**
- * A classic float: red cap over a pale belly, a stem with a line-ring on
- * top. Read at a glance from its two-tone ball — the one silhouette every
- * player already knows means "watch this".
- */
-export function ensureBobberTexture(scene: Phaser.Scene): string {
-  return define(scene, REEL_TEX.bobber, BOBBER_WIDTH, BOBBER_HEIGHT, (g) => {
-    const cx = BOBBER_WIDTH / 2;
-    const ballY = 21;
-    const r = 11;
-    const red = 0xe8484f;
-    const belly = 0xf3ead9;
-
-    // Stem and the ring the line ties to.
-    g.fillStyle(0x39415c, 1);
-    g.fillRect(cx - 1.5, 3, 3, 8);
-    g.lineStyle(2, 0xd7e0f5, 1);
-    g.strokeCircle(cx, 3.5, 2.5);
-
-    // Belly first, cap over its top half, so the seam is one clean arc.
-    g.fillStyle(belly, 1);
-    g.fillCircle(cx, ballY, r);
-    g.fillStyle(red, 1);
-    g.beginPath();
-    g.arc(cx, ballY, r, Math.PI, 0, false);
-    g.fillPath();
-    g.fillRect(cx - r, ballY - 3, r * 2, 3);
-
-    g.lineStyle(1.5, shade(red, -0.45), 0.9);
-    g.strokeCircle(cx, ballY, r);
-
-    // The moon on the cap, and the water's tint under the belly.
-    g.fillStyle(0xffffff, 0.55);
-    g.fillEllipse(cx - 4, ballY - 5.5, 5, 3.5);
-    g.fillStyle(PALETTE.pondRim, 0.25);
-    g.fillEllipse(cx, ballY + r * 0.62, r * 1.4, r * 0.7);
-  });
-}
-
-export const HOOK_WIDTH = 18;
-export const HOOK_HEIGHT = 26;
-
-/**
- * The baited hook the school is watching: a steel J with a worm of bait on
- * the bend. The bait is the bright part on purpose — underwater at night it
- * is the lure the player and the fish are both looking at.
- */
-export function ensureHookTexture(scene: Phaser.Scene): string {
-  return define(scene, REEL_TEX.hook, HOOK_WIDTH, HOOK_HEIGHT, (g) => {
-    const shankX = 11;
-    // Eye, shank, then the bend swinging left and up into the point.
-    g.lineStyle(2, 0xd7e0f5, 0.95);
-    g.strokeCircle(shankX, 3, 2);
-    g.beginPath();
-    g.moveTo(shankX, 5);
-    g.lineTo(shankX, 14);
-    g.strokePath();
-    g.beginPath();
-    g.arc(shankX - 4.5, 14, 4.5, 0, Math.PI * 0.9, false);
-    g.strokePath();
-    g.beginPath();
-    g.moveTo(shankX - 8.6, 15.5);
-    g.lineTo(shankX - 7, 10);
-    g.strokePath();
-
-    // The bait: a warm blob riding the bend, with one moonlit glint.
-    g.fillStyle(PALETTE.rose, 1);
-    g.fillEllipse(shankX - 4, 18.5, 9, 7);
-    g.fillStyle(shade(PALETTE.rose, -0.35), 1);
-    g.fillEllipse(shankX - 1.5, 20, 4.5, 3.5);
-    g.fillStyle(0xffffff, 0.6);
-    g.fillEllipse(shankX - 6, 16.5, 3, 2);
-  });
+export function loadReelSprites(scene: Phaser.Scene): void {
+  scene.load.atlas(REEL_ATLAS, reelSheetUrl, reelAtlasUrl);
 }
 
 export const MARK_FISH_WIDTH = 26;
