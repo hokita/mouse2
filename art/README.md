@@ -1,6 +1,6 @@
 # art
 
-Blender scripts that build Dodger's 3D models. Their output is committed to `src/assets/models/` and loaded by the game.
+Blender scripts that build mouse2's 3D models. Dodger loads its models live from `src/assets/models/`; the 2D games load sprite sheets baked from their models into `src/assets/sprites/`.
 
 | Command | What it does |
 |---|---|
@@ -14,6 +14,18 @@ Built and checked with Blender 5.3.1. `pnpm test` checks each GLB against its tr
 | Player ship | `ship/build_ship.py` | 6,000 tris, 160 KB | Bones `Root` › `Body` › `FlameL`, `FlameR`. Clips `Idle` (2 s loop) and `Hit` (0.5 s). |
 | Hazard crystal | `shard/build_shard.py` | 800 tris, 32 KB | None. The game sets its colour per hazard. |
 | Boss | `boss/build_boss.py` | 6,000 tris, 120 KB | None. The game's phase tints colour its neutral plating. |
+
+## Sprite sheets
+
+A game's bake script builds its models with `common.py`, poses and lights them with `sprites/stage.py`, renders each frame to PNG, and packs the frames with `sprites/atlas.py` into `src/assets/sprites/<name>.webp` plus a Phaser JSON-hash atlas `<name>.json`.
+
+| Module | What it does |
+|---|---|
+| `sprites/stage.py` | Render settings (Eevee, transparent film, Standard view), world and sun lights, an orthographic camera at a pitch, and `fit_bottom_centre`, which frames a model so every given yaw fits and its foot sits at the bottom centre: the origin Phaser sprites use with `setOrigin(0.5, 1)` |
+| `sprites/atlas.py` | Packs PNG frames into one WebP (quality 88) and writes the atlas JSON |
+| `sprites/layout.py` | Shelf packing, 2 px apart, at most 1024 px wide; pure Python |
+
+Each sprite sheet gets a test that reads its JSON with `parseAtlas` (`src/core/atlas.ts`), checks `atlasProblems` is empty, checks the frames the game asks for exist, and holds the WebP to a byte budget. `python3 -m unittest discover -s art/sprites -p 'test_*.py'` tests the packing; CI runs it.
 
 ## Sources and licences
 
