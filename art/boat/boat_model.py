@@ -4,7 +4,7 @@ import bmesh
 import bpy
 import common
 from mathutils import Vector
-from sprites.nodes import map_range, position, ramp, shade
+from sprites.nodes import map_range, mix_rgb, position, ramp, shade
 from sprites.shapes import sphere, tube
 
 HULL = 0x1F2548
@@ -56,8 +56,25 @@ def plank_material():
         (0.0, plank), (0.22, seam), (0.24, lit), (0.44, seam), (0.46, plank),
         (0.64, seam), (0.66, lit), (0.82, seam), (0.84, sheer), (1.0, sheer),
     ), "CONSTANT")
-    tree.links.new(tone, bsdf.inputs["Base Color"])
+    tree.links.new(mix_rgb(tree, facing_inboard(tree), tone, common.srgb(shade(HULL, -0.2))), bsdf.inputs["Base Color"])
     return mat
+
+
+def facing_inboard(tree):
+    geometry = tree.nodes.new("ShaderNodeNewGeometry")
+    normal = tree.nodes.new("ShaderNodeSeparateXYZ")
+    where = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(geometry.outputs["Normal"], normal.inputs[0])
+    tree.links.new(geometry.outputs["Position"], where.inputs[0])
+    across = tree.nodes.new("ShaderNodeMath")
+    across.operation = "MULTIPLY"
+    tree.links.new(normal.outputs["Y"], across.inputs[0])
+    tree.links.new(where.outputs["Y"], across.inputs[1])
+    inboard = tree.nodes.new("ShaderNodeMath")
+    inboard.operation = "LESS_THAN"
+    tree.links.new(across.outputs[0], inboard.inputs[0])
+    inboard.inputs[1].default_value = 0.0
+    return inboard.outputs[0]
 
 
 def hull_point(x, w, d, top, u, v):
