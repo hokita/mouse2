@@ -48,8 +48,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          git cat-file -e "$BEFORE^{commit}"
-          if git diff --quiet "$BEFORE" HEAD -- src public index.html package.json pnpm-lock.yaml vite.config.ts tsconfig.json firebase.json .firebaserc .github/workflows/deploy.yml; then
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git diff --quiet "$BEFORE" HEAD -- src public index.html package.json pnpm-lock.yaml vite.config.ts tsconfig.json firebase.json .firebaserc .github/workflows/deploy.yml; then
             echo "hosting=false" >> "$GITHUB_OUTPUT"
           else
             echo "hosting=true" >> "$GITHUB_OUTPUT"
