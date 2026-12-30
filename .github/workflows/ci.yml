@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -35,6 +39,7 @@ jobs:
 
     permissions:
       contents: read
+      actions: read
 
     outputs:
       hosting: ${{ steps.diff.outputs.hosting }}
@@ -46,9 +51,10 @@ jobs:
 
       - id: diff
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git diff --quiet "$BEFORE" HEAD -- src public index.html package.json pnpm-lock.yaml vite.config.ts tsconfig.json firebase.json .firebaserc .github/workflows/deploy.yml; then
+          BASE=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null && git diff --quiet "$BASE" HEAD -- src public index.html package.json pnpm-lock.yaml vite.config.ts tsconfig.json firebase.json .firebaserc .github/workflows/deploy.yml; then
             echo "hosting=false" >> "$GITHUB_OUTPUT"
           else
             echo "hosting=true" >> "$GITHUB_OUTPUT"
