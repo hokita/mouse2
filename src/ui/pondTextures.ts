@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PALETTE, shade } from './theme';
 import { define } from './textures';
-import { FISH_ATLAS, POND_ATLAS, fishFrames } from '../core/pondSprites';
+import { FISH_ATLAS, FLICK_FPS, POND_ATLAS, fishFrames } from '../core/pondSprites';
 import type { FishLook, FishWater } from '../core/pondSprites';
 import fishSheetUrl from '../assets/sprites/fish.webp';
 import fishAtlasUrl from '../assets/sprites/fish.json?url';
@@ -37,8 +37,6 @@ export const POND_HEIGHT = 64;
  */
 export const POND_TEX_WIDTH = 168;
 export const POND_TEX_HEIGHT = 104;
-
-const FLICK_FPS = 9;
 
 export function loadFishSprites(scene: Phaser.Scene): void {
   scene.load.atlas(FISH_ATLAS, fishSheetUrl, fishAtlasUrl);

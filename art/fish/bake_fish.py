@@ -26,9 +26,13 @@ LOOKS = {
 }
 GOLD = "gold"
 WATERS = ("wet", "dry")
-FLICK_DEGREES = (-24.0, -8.0, 8.0, 24.0)
+FLICK_POSES = 6
+FLICK_SWING = 24.0
+FLICK_DEGREES = tuple(-FLICK_SWING * math.cos(math.pi * i / (FLICK_POSES - 1)) for i in range(FLICK_POSES))
 FRAME_SIZE = (228, 156)
-ICON_FRAME = "mint-dry-1"
+SHEET_WIDTH = 2048
+SHEET_QUALITY = 82
+ICON_FRAME = "mint-dry-2"
 POND_RIM = 0x08283C
 INK = 0x11142B
 YAW_DEGREES = -16.0
@@ -303,7 +307,8 @@ def stage_look(look, camera_fit):
     mesh, rig_obj = build(look)
     if look == GOLD:
         common.export(ART / "fish/fish.glb")
-    stage.configure(*FRAME_SIZE, samples=48)
+    stage.configure(*FRAME_SIZE)
+    stage.ray_traced()
     moonlit()
     rig_obj.rotation_euler = (0, 0, math.radians(YAW_DEGREES))
     cam = stage.ortho_camera(PITCH_DEGREES)
@@ -324,7 +329,7 @@ def main():
                     path = Path(tmp) / f"{look}-{water}-{index}.png"
                     stage.render_to(path)
                     frames.append((path.stem, path))
-        atlas.pack(frames, "fish")
+        atlas.pack(frames, "fish", max_width=SHEET_WIDTH, quality=SHEET_QUALITY)
         atlas.write_webp(atlas.load_rgba(dict(frames)[ICON_FRAME]), atlas.SPRITES / "fish-icon.webp")
 
 

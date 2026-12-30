@@ -7,7 +7,9 @@ export type FishLook = (typeof FISH_LOOKS)[number];
 const FISH_WATERS = ['wet', 'dry'] as const;
 export type FishWater = (typeof FISH_WATERS)[number];
 
-export const FLICK_FRAMES = 4;
+export const FLICK_FRAMES = 6;
+export const FLICK_CYCLE_MS = 2000 / 3;
+export const FLICK_FPS = (2 * (FLICK_FRAMES - 1) * 1000) / FLICK_CYCLE_MS;
 
 function fishFrame(look: FishLook, water: FishWater, flick: number): string {
   return `${look}-${water}-${flick}`;
