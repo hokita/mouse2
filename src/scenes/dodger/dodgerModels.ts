@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, Color, LoopOnce, Mesh, MeshStandardMaterial } from 'three';
+import { AnimationClip, AnimationMixer, LoopOnce, Mesh, MeshStandardMaterial } from 'three';
 import type { AnimationAction, Object3D, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
@@ -6,6 +6,7 @@ import shipUrl from '../../assets/models/ship.glb?url';
 import shardUrl from '../../assets/models/shard.glb?url';
 import bossUrl from '../../assets/models/boss.glb?url';
 import { SPIN_COLUMNS, SPIN_FRAMES, spinCell } from '../../core/spinSheet';
+import { crystalTinter } from './crystalTint';
 import { SHIP_CLIPS } from './modelSpec';
 import { createCamera, createRenderer, createStage, frameToBox, roomEnvironment } from './stage';
 import type { Box } from './stage';
@@ -81,12 +82,7 @@ function crystalMaterials(root: Object3D): MeshStandardMaterial[] {
   return found;
 }
 
-function bakeShardSheet(renderer: WebGLRenderer, scene: Scene, model: Object3D, boxes: ModelBoxes, color: number) {
-  const tint = new Color(color);
-  for (const material of crystalMaterials(model)) {
-    material.color.copy(tint);
-    material.emissive.copy(tint);
-  }
+function bakeShardSheet(renderer: WebGLRenderer, scene: Scene, model: Object3D, boxes: ModelBoxes) {
   const camera = createCamera();
   frameToBox(camera, spinPoses(model), boxes.shard, 1);
   const cellWidth = boxes.shard.width * boxes.shardScale;
@@ -139,8 +135,12 @@ export async function loadDodgerModels(boxes: ModelBoxes, shardColors: readonly 
   const bossCanvas = snapshot(renderer, createStage(environment, boss.scene), bossCamera);
 
   const shardScene = createStage(environment, shard.scene);
+  const tintShard = crystalTinter(crystalMaterials(shard.scene));
   const shardSheets = new Map(
-    shardColors.map((color) => [color, bakeShardSheet(renderer, shardScene, shard.scene, boxes, color)] as const)
+    shardColors.map((color) => {
+      tintShard(color);
+      return [color, bakeShardSheet(renderer, shardScene, shard.scene, boxes)] as const;
+    })
   );
 
   renderer.setSize(boxes.shipTexturePx, boxes.shipTexturePx, false);
