@@ -26,7 +26,7 @@ Phaser 3 and TypeScript, bundled by Vite. The canvas is a fixed 430×932 portrai
 
 ## Deploy
 
-A push to `main` that touches `src/`, `public/` or build config runs `.github/workflows/deploy.yml`: install, test, build, then deploy to Firebase Hosting site `mouse2-0357d0` (project `mouse2-game`), authenticated through Workload Identity Federation.
+A push to `main` runs `.github/workflows/ci.yml` (test, build). When it passes and the push touches `src/`, `public/` or build config, it calls `.github/workflows/deploy.yml`: install, test, build, then deploy to Firebase Hosting site `mouse2-0357d0` (project `mouse2-game`), authenticated through Workload Identity Federation.
 
 ## Docs
 

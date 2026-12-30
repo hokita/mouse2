@@ -1,20 +1,7 @@
 name: Deploy
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'vite.config.ts'
-      - 'tsconfig.json'
-      - 'firebase.json'
-      - '.firebaserc'
-      - '.github/workflows/deploy.yml'
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

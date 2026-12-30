@@ -1,11 +1,8 @@
 name: CI
 
 on:
-  pull_request:
-
-concurrency:
-  group: ci-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  push:
+    branches: [main]
 
 jobs:
   check:
@@ -32,3 +29,37 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+  changes:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    outputs:
+      hosting: ${{ steps.diff.outputs.hosting }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git cat-file -e "$BEFORE^{commit}"
+          if git diff --quiet "$BEFORE" HEAD -- src public index.html package.json pnpm-lock.yaml vite.config.ts tsconfig.json firebase.json .firebaserc .github/workflows/deploy.yml; then
+            echo "hosting=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "hosting=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: [check, changes]
+    if: needs.changes.outputs.hosting == 'true'
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
