@@ -8,8 +8,7 @@ import { createSpawner, tickSpawner } from '../../core/spawner';
 import { PALETTE } from '../../ui/theme';
 import { BOOST_SIZE, TEX } from '../../ui/textures';
 import { DEPTH } from '../../ui/widgets';
-import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, CAR_WIDTH, STRAIGHT, carFrame } from './carSprites';
-import type { Livery } from './carSprites';
+import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, CAR_WIDTH, TRAFFIC_LIVERIES, trafficFrame } from './carSprites';
 import { CAMERA, LANE_COUNT, ROAD_LEFT, ROAD_WIDTH } from './road';
 import type { Road } from './road';
 
@@ -17,7 +16,6 @@ export const CAR_LENGTH = depthOfPixels(CAMERA, CAR_ART_HEIGHT);
 export const SHADOW_COLOR = 0x2a1b3a;
 
 const BOOST_LENGTH = depthOfPixels(CAMERA, BOOST_SIZE);
-const TRAFFIC_LIVERIES: Livery[] = ['rose', 'violet', 'cyan'];
 const WARNING_METRES = 762;
 const SPAWN_DEPTH = WARNING_METRES + CAR_LENGTH;
 const LANE_BLOCKED_ZONE = 304;
@@ -156,7 +154,7 @@ export class RoadTraffic {
       .setTint(SHADOW_COLOR)
       .setAlpha(0.42);
     const body = this.scene.add
-      .image(0, 0, CAR_SPRITES, carFrame(livery, STRAIGHT))
+      .image(0, 0, CAR_SPRITES, trafficFrame(livery))
       .setOrigin(0.5, 1)
       .setDisplaySize(CAR_ART_WIDTH, CAR_ART_HEIGHT);
 

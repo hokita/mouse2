@@ -140,7 +140,7 @@
     "h": 150
    }
   },
-  "car-rose-0": {
+  "car-player-7": {
    "frame": {
     "x": 364,
     "y": 152,
@@ -160,7 +160,7 @@
     "h": 150
    }
   },
-  "car-rose-1": {
+  "car-player-8": {
    "frame": {
     "x": 546,
     "y": 152,
@@ -180,7 +180,7 @@
     "h": 150
    }
   },
-  "car-rose-2": {
+  "car-player-9": {
    "frame": {
     "x": 728,
     "y": 152,
@@ -200,7 +200,7 @@
     "h": 150
    }
   },
-  "car-rose-3": {
+  "car-player-10": {
    "frame": {
     "x": 0,
     "y": 304,
@@ -220,7 +220,7 @@
     "h": 150
    }
   },
-  "car-rose-4": {
+  "car-player-11": {
    "frame": {
     "x": 182,
     "y": 304,
@@ -240,7 +240,7 @@
     "h": 150
    }
   },
-  "car-rose-5": {
+  "car-player-12": {
    "frame": {
     "x": 364,
     "y": 304,
@@ -260,7 +260,7 @@
     "h": 150
    }
   },
-  "car-rose-6": {
+  "car-rose": {
    "frame": {
     "x": 546,
     "y": 304,
@@ -280,7 +280,7 @@
     "h": 150
    }
   },
-  "car-violet-0": {
+  "car-violet": {
    "frame": {
     "x": 728,
     "y": 304,
@@ -300,250 +300,10 @@
     "h": 150
    }
   },
-  "car-violet-1": {
+  "car-cyan": {
    "frame": {
     "x": 0,
     "y": 456,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-violet-2": {
-   "frame": {
-    "x": 182,
-    "y": 456,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-violet-3": {
-   "frame": {
-    "x": 364,
-    "y": 456,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-violet-4": {
-   "frame": {
-    "x": 546,
-    "y": 456,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-violet-5": {
-   "frame": {
-    "x": 728,
-    "y": 456,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-violet-6": {
-   "frame": {
-    "x": 0,
-    "y": 608,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-0": {
-   "frame": {
-    "x": 182,
-    "y": 608,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-1": {
-   "frame": {
-    "x": 364,
-    "y": 608,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-2": {
-   "frame": {
-    "x": 546,
-    "y": 608,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-3": {
-   "frame": {
-    "x": 728,
-    "y": 608,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-4": {
-   "frame": {
-    "x": 0,
-    "y": 760,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-5": {
-   "frame": {
-    "x": 182,
-    "y": 760,
-    "w": 180,
-    "h": 150
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 180,
-    "h": 150
-   },
-   "sourceSize": {
-    "w": 180,
-    "h": 150
-   }
-  },
-  "car-cyan-6": {
-   "frame": {
-    "x": 364,
-    "y": 760,
     "w": 180,
     "h": 150
    },
@@ -562,8 +322,8 @@
   },
   "palm-0": {
    "frame": {
-    "x": 546,
-    "y": 760,
+    "x": 182,
+    "y": 456,
     "w": 312,
     "h": 516
    },
@@ -582,8 +342,8 @@
   },
   "palm-1": {
    "frame": {
-    "x": 0,
-    "y": 1278,
+    "x": 496,
+    "y": 456,
     "w": 312,
     "h": 516
    },
@@ -606,7 +366,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 908,
-   "h": 1794
+   "h": 972
   },
   "scale": "1"
  }

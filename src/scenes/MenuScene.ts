@@ -19,7 +19,7 @@ import { BOBBER_HEIGHT, BOBBER_WIDTH, REEL_ATLAS, bobberFrameFor } from '../core
 import sigilIconUrl from '../assets/sprites/sigil-icon.webp';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
-import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, carFrame, loadCarSprites } from './car/carSprites';
+import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, loadCarSprites, playerFrame } from './car/carSprites';
 
 // Sized around five cards. The stack is now the tallest thing on this screen,
 // so the card height is set by what has to clear the title above and the
@@ -259,7 +259,7 @@ export class MenuScene extends Phaser.Scene {
     // shape than the top-down car that used to sit here.
     const scale = 1.15;
     return this.add
-      .image(0, 0, CAR_SPRITES, carFrame('player', STRAIGHT))
+      .image(0, 0, CAR_SPRITES, playerFrame(STRAIGHT))
       .setDisplaySize(CAR_ART_WIDTH * scale, CAR_ART_HEIGHT * scale);
   }
 }

@@ -6,12 +6,13 @@ import {
   ART_DETAIL,
   CAR_ART_HEIGHT,
   CAR_ART_WIDTH,
-  LIVERIES,
   PALM_ART_HEIGHT,
   PALM_ART_WIDTH,
   PALM_FRAMES,
   STEER_FRAMES,
-  carFrame,
+  TRAFFIC_LIVERIES,
+  playerFrame,
+  trafficFrame,
 } from '../../../scenes/car/carSprites';
 
 const SHEET_BYTES = 220 * 1024;
@@ -35,17 +36,23 @@ describe('car sprite sheet', () => {
     expect(atlas.image).toBe('car.webp');
   });
 
-  it('has every livery at every steer angle, and both palms', () => {
+  it('has the player at every steer angle, one straight frame per traffic livery, and both palms', () => {
     const wanted = [
-      ...LIVERIES.flatMap((livery) => Array.from({ length: STEER_FRAMES }, (_, i) => carFrame(livery, i))),
+      ...Array.from({ length: STEER_FRAMES }, (_, i) => playerFrame(i)),
+      ...TRAFFIC_LIVERIES.map(trafficFrame),
       ...PALM_FRAMES,
     ];
     expect(Object.keys(atlas.frames).sort()).toEqual(wanted.sort());
   });
 
+  it('turns the player through at least 13 poses so steering does not step', () => {
+    expect(STEER_FRAMES).toBeGreaterThanOrEqual(13);
+    expect(STEER_FRAMES % 2).toBe(1);
+  });
+
   it('draws every car and palm frame at the art size the game shows it at, times the detail', () => {
-    for (const livery of LIVERIES) {
-      expect(atlas.frames[carFrame(livery, 0)]).toMatchObject({ w: CAR_ART_WIDTH * ART_DETAIL, h: CAR_ART_HEIGHT * ART_DETAIL });
+    for (const frame of [playerFrame(0), ...TRAFFIC_LIVERIES.map(trafficFrame)]) {
+      expect(atlas.frames[frame]).toMatchObject({ w: CAR_ART_WIDTH * ART_DETAIL, h: CAR_ART_HEIGHT * ART_DETAIL });
     }
     for (const palm of PALM_FRAMES) {
       expect(atlas.frames[palm]).toMatchObject({ w: PALM_ART_WIDTH * ART_DETAIL, h: PALM_ART_HEIGHT * ART_DETAIL });

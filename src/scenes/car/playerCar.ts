@@ -4,7 +4,7 @@ import type { PlayerSweep } from '../../core/roadContact';
 import { steerFrameIndex } from '../../core/steer';
 import { TEX } from '../../ui/textures';
 import { DEPTH } from '../../ui/widgets';
-import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, CAR_WIDTH, STEER_FRAMES, STRAIGHT, carFrame } from './carSprites';
+import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, CAR_WIDTH, STEER_FRAMES, STRAIGHT, playerFrame } from './carSprites';
 import { CAR_LENGTH, SHADOW_COLOR } from './roadTraffic';
 import { PLAYER_Y, ROAD_LEFT, ROAD_WIDTH } from './road';
 
@@ -31,7 +31,7 @@ export class PlayerCar {
       .setAlpha(0.42)
       .setDepth(PLAYER_DEPTH - 0.05);
     this.body = scene.add
-      .image(x, PLAYER_Y, CAR_SPRITES, carFrame('player', STRAIGHT))
+      .image(x, PLAYER_Y, CAR_SPRITES, playerFrame(STRAIGHT))
       .setOrigin(0.5, 1)
       .setDisplaySize(CAR_ART_WIDTH, CAR_ART_HEIGHT)
       .setDepth(PLAYER_DEPTH);
@@ -84,7 +84,7 @@ export class PlayerCar {
 
   private leanTo(lean: number): void {
     this.lean = lean;
-    const frame = carFrame('player', steerFrameIndex(lean, MAX_LEAN, STEER_FRAMES));
+    const frame = playerFrame(steerFrameIndex(lean, MAX_LEAN, STEER_FRAMES));
     if (this.body.frame.name !== frame) {
       this.body.setFrame(frame);
     }

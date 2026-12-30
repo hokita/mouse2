@@ -27,7 +27,7 @@ CABIN_SECTIONS = [
     (0.92, 0.72, 0.52, 0.76, 0.80),
 ]
 ROOF_SPAN = (-0.80, 0.10)
-WHEELS = [(-0.80, -1.25), (0.80, -1.25), (-0.80, 1.30), (0.80, 1.30)]
+WHEELS = [(-0.84, -1.25), (0.84, -1.25), (-0.84, 1.30), (0.84, 1.30)]
 WHEEL_RADIUS = 0.33
 STRIPE_HALF_GAP = 0.05
 STRIPE_HALF_SPAN = 0.17
@@ -89,8 +89,8 @@ def build_wheels(tyre, rim):
     parts = []
     for x, y in WHEELS:
         side = math.copysign(1, x)
-        tread = shapes.bevelled(shapes.cylinder("Tyre", (x, y, WHEEL_RADIUS), WHEEL_RADIUS, 0.26, tyre, "Y", 24), 0.06, 2)
-        hub = shapes.cylinder("Rim", (x + side * 0.12, y, WHEEL_RADIUS), WHEEL_RADIUS * 0.62, 0.04, rim, "Y", 10)
+        tread = shapes.bevelled(shapes.cylinder("Tyre", (x, y, WHEEL_RADIUS), WHEEL_RADIUS, 0.30, tyre, "Y", 24), 0.06, 2)
+        hub = shapes.cylinder("Rim", (x + side * 0.14, y, WHEEL_RADIUS), WHEEL_RADIUS * 0.62, 0.04, rim, "Y", 10)
         parts += [tread, hub]
     return parts
 
@@ -98,8 +98,8 @@ def build_wheels(tyre, rim):
 def build_rear(tail, trim, chrome, plate):
     parts = [
         shapes.bevelled(shapes.box("TailBar", (0, -2.13, 0.64), (1.50, 0.05, 0.06), tail), 0.02, 2),
-        shapes.bevelled(shapes.box("TailL", (-0.62, -2.12, 0.64), (0.32, 0.06, 0.10), tail), 0.03, 2),
-        shapes.bevelled(shapes.box("TailR", (0.62, -2.12, 0.64), (0.32, 0.06, 0.10), tail), 0.03, 2),
+        shapes.bevelled(shapes.box("TailL", (-0.60, -2.12, 0.64), (0.44, 0.07, 0.15), tail), 0.03, 2),
+        shapes.bevelled(shapes.box("TailR", (0.60, -2.12, 0.64), (0.44, 0.07, 0.15), tail), 0.03, 2),
         shapes.bevelled(shapes.box("Diffuser", (0, -2.08, 0.30), (1.40, 0.16, 0.10), trim), 0.03, 2),
         shapes.bevelled(shapes.box("Plate", (0, -2.15, 0.50), (0.42, 0.03, 0.13), plate), 0.01, 1),
         shapes.cylinder("ExhaustL", (-0.36, -2.13, 0.30), 0.06, 0.16, chrome, "X", 16),
@@ -129,10 +129,10 @@ def materials(paint_color):
     return {
         "paint": shapes.coated(PAINT_NAME, paint_color, 0.38, metallic=0.15, coat=0.35),
         "stripe": shapes.coated("Stripe", 0xf4f1ea, 0.4, coat=0.35),
-        "glass": shapes.coated("Glass", 0x10142a, 0.08, metallic=0.4),
+        "glass": shapes.coated("Glass", 0x3A4A86, 0.18, metallic=0.7, coat=1.0),
         "tyre": shapes.coated("Tyre", 0x15121d, 0.85),
         "rim": shapes.coated("Rim", 0xc9ccd6, 0.25, metallic=1.0),
-        "tail": shapes.coated("Tail", 0x8a0f1e, 0.3, emission=0xff2238, strength=2.5),
+        "tail": shapes.coated("Tail", 0x8a0f1e, 0.3, emission=0xff2238, strength=4.0),
         "trim": shapes.coated("Trim", 0x1a1724, 0.55),
         "chrome": shapes.coated("Chrome", 0xe0e2ea, 0.15, metallic=1.0),
         "plate": shapes.coated("Plate", 0xf4f1ea, 0.5),
