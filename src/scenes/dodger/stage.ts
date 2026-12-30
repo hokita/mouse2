@@ -43,13 +43,15 @@ export function roomEnvironment(renderer: WebGLRenderer): Texture {
 export function createStage(environment: Texture, model: Object3D): Scene {
   const scene = new Scene();
   scene.environment = environment;
-  scene.environmentIntensity = 0.45;
-  scene.add(new HemisphereLight(0xcff6ff, 0x1c1b45, 0.6));
-  const key = new DirectionalLight(0xffffff, 2.0);
-  key.position.set(-5, 4, 3);
-  const rim = new DirectionalLight(0x9d7bff, 2.2);
-  rim.position.set(3, 2, -5);
-  scene.add(key, rim, model);
+  scene.environmentIntensity = 0.35;
+  scene.add(new HemisphereLight(0xcff6ff, 0x1c1b45, 0.3));
+  const key = new DirectionalLight(0xfff4e6, 2.8);
+  key.position.set(-5, 3, 2);
+  const rim = new DirectionalLight(0x9d7bff, 3.0);
+  rim.position.set(4, 1.5, -5);
+  const coolRim = new DirectionalLight(0x7fe8ff, 2.2);
+  coolRim.position.set(-4, 1.5, -5);
+  scene.add(key, rim, coolRim, model);
   return scene;
 }
 

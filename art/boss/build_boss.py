@@ -16,7 +16,7 @@ STATIONS = [(0.0, 1.0, 1.0), (0.16, 0.98, 0.98), (0.34, 0.86, 0.92), (0.52, 0.66
 
 def palette():
     return {
-        "plate": common.material("BossPlate", 0xE9DDE3, 0.4, 0.35),
+        "plate": common.material("BossPlate", 0xD4C8D0, 0.28, 0.55),
         "metal": common.material("BossMetal", 0x6E6276, 0.38, 0.75),
         "groove": common.material("BossGroove", 0x2A2230, 0.6, 0.5),
         "core": common.material("BossCore", 0xFFD6E0, 0.3, 0.0, emission=0xFF8FA8, strength=8.0),

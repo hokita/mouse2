@@ -15,7 +15,7 @@ Built and checked with Blender 5.3.1. `pnpm test` checks each GLB against its tr
 |---|---|---|---|
 | Player ship | `ship/build_ship.py` | 6,000 tris, 160 KB | Bones `Root` › `Body` › `FlameL`, `FlameR`. Clips `Idle` (2 s loop) and `Hit` (0.5 s). |
 | Hazard crystal | `shard/build_shard.py` | 800 tris, 32 KB | None. The game sets its colour per hazard and scales the model's authored glow (white at 0.12) by that colour, so faces still shade (`src/scenes/dodger/crystalTint.ts`). |
-| Boss | `boss/build_boss.py` | 6,000 tris, 120 KB | None. The game's phase tints colour its neutral plating. |
+| Boss | `boss/build_boss.py` | 6,000 tris, 120 KB | None. The game's phase tints colour its neutral plating, which is semi-metallic (metal 0.55, roughness 0.28, base 0xD4C8D0) so it reflects the room environment in bands instead of clipping to flat white. |
 
 ## Sprite sheets
 
