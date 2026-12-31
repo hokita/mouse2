@@ -401,6 +401,7 @@ const SOUND_Y = BACK_Y + 52;
 // under the score pill keeps it off that lane. (It is still reachable if the
 // ship is pushed into the top-left corner, but that spot is rarely tapped.)
 const SOUND_X = SOUND_RADIUS + 18;
+export const SOUND_BUTTON_EDGE = SOUND_X + SOUND_RADIUS;
 
 export interface SoundButtonOptions {
   accent?: number;
