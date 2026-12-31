@@ -12,7 +12,7 @@ export const POND_IMAGE = 'axo-pond';
 export const ART_DETAIL = 2;
 const SWIM_FPS = 10;
 
-export type PropFrame = 'pearl' | 'bubble' | 'shell' | 'stone' | 'weed' | 'weedTall';
+export type PropFrame = 'pearl' | 'bubble' | 'shell' | 'clam' | 'stone' | 'weed' | 'weedTall';
 
 export function loadAxoArt(scene: Phaser.Scene): void {
   scene.load.atlas(AXO_ATLAS, axoSheetUrl, axoAtlasUrl);

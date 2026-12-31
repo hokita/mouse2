@@ -106,17 +106,29 @@ def scallop_half(mat, tilt, name):
     return obj
 
 
-def shell():
+SHELL_OPEN_DEG = -60
+CLAM_SHUT_DEG = -12
+
+
+def shell(lid_deg=SHELL_OPEN_DEG):
     mat = shell_material()
     base = scallop_half(mat, 180, "ShellBase")
     base.location = (0, 0, 0.3)
-    lid = scallop_half(mat, -60, "ShellLid")
+    lid = scallop_half(mat, lid_deg, "ShellLid")
     lid.location = (0, 0, 0.3)
     common.activate(base)
     bpy.ops.object.transform_apply(location=True, rotation=True)
     common.activate(lid)
     bpy.ops.object.transform_apply(location=True, rotation=True)
     return common.join([base, lid], "Shell")
+
+
+def clam():
+    obj = shell(CLAM_SHUT_DEG)
+    obj.rotation_euler = (0, 0, math.pi)
+    common.activate(obj)
+    bpy.ops.object.transform_apply(rotation=True)
+    return obj
 
 
 def stone_material(name, color):

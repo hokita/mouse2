@@ -2,14 +2,15 @@ import Phaser from 'phaser';
 import { playMusic, playSfx } from '../audio/bus';
 import { PLAYER_LOOK } from '../core/axo/axoSprites';
 import { hintLevel } from '../core/axo/hint';
+import { headOf, spriteAngle, tailBeat, touchPoints, turn } from '../core/axo/heading';
+import type { Pose } from '../core/axo/heading';
 import { FRIEND_RADIUS, collectPearls, nearestPearl, reaches } from '../core/axo/pickup';
 import type { Point } from '../core/axo/point';
 import { SCENES } from '../core/axo/scenes';
 import type { PondScene } from '../core/axo/scenes';
 import { createSession, findPearls, meetFriend, nextScene, pearlsLeft } from '../core/axo/session';
 import type { Session } from '../core/axo/session';
-import { headOf, swimToward, touchPoints } from '../core/axo/swim';
-import type { Swimmer } from '../core/axo/swim';
+import { fingerTarget, swimToward } from '../core/axo/swim';
 import { PALETTE } from '../ui/theme';
 import { createBackButton, createSoundButton, transitionTo } from '../ui/widgets';
 import { addAxolotl, loadAxoArt } from './axo/axoArt';
@@ -17,7 +18,7 @@ import { createFinale } from './axo/finale';
 import type { Finale } from './axo/finale';
 import { celebrate, createFriend, revealFriend } from './axo/friend';
 import { HintPrompter } from './axo/hintPrompter';
-import { collectPearl, createPearls, findable, placePearls } from './axo/pearls';
+import { collectPearl, createPearls, findable, hintTarget, openClams, placePearls } from './axo/pearls';
 import type { PearlView } from './axo/pearls';
 import { WORLD_DEPTH, createPondBackdrop, placeDecor } from './axo/pondWorld';
 import { createTray } from './axo/tray';
@@ -28,8 +29,6 @@ const LEAVE_HOLD_MS = 1000;
 const ENTRY = { x: -90, y: 400 };
 const ENTRY_SWIM_TO = { x: 120, y: 400 };
 const PEARL_DETUNE_CENTS = 200;
-const MOVING_PX = 0.4;
-const IDLE_ANIM_SPEED = 0.35;
 
 interface AxoSceneData {
   scene?: number;
@@ -38,13 +37,14 @@ interface AxoSceneData {
 export class AxoScene extends Phaser.Scene {
   private session!: Session;
   private pond!: PondScene;
-  private swimmer!: Swimmer;
+  private swimmer!: Point;
+  private pose!: Pose;
   private player!: Phaser.GameObjects.Sprite;
   private friend!: Phaser.GameObjects.Sprite;
   private pearls: PearlView[] = [];
   private tray!: Tray;
   private target: Point | null = null;
-  private dragging = false;
+  private press: Point = { x: 0, y: 0 };
   private clockMs = 0;
   private idleMs = 0;
   private hints!: HintPrompter;
@@ -59,7 +59,6 @@ export class AxoScene extends Phaser.Scene {
     this.session = createSession(data.scene ?? 0);
     this.pond = SCENES[this.session.scene];
     this.target = { ...ENTRY_SWIM_TO };
-    this.dragging = false;
     this.clockMs = 0;
     this.idleMs = 0;
     this.finale = null;
@@ -76,15 +75,16 @@ export class AxoScene extends Phaser.Scene {
     this.pearls = createPearls(this, this.pond.pearls);
     this.tray = createTray(this, this.pond.pearls.length, 0);
     this.friend = createFriend(this, this.pond.friend);
-    this.swimmer = { ...ENTRY, facing: 1 };
+    this.swimmer = { ...ENTRY };
+    this.pose = { facing: 1, pitch: 0 };
     this.player = addAxolotl(this, PLAYER_LOOK, ENTRY.x, ENTRY.y).setDepth(WORLD_DEPTH.player);
     this.hints = new HintPrompter(this);
 
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.steer(pointer, true));
-    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.dragging && this.steer(pointer, true));
-    this.input.on('pointerup', () => {
-      this.dragging = false;
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.press = { x: pointer.worldX, y: pointer.worldY };
+      this.steer(pointer);
     });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => pointer.isDown && this.steer(pointer));
 
     createBackButton(this, { accent: ACCENT, holdMs: LEAVE_HOLD_MS, onTap: () => transitionTo(this, 'MenuScene') });
     createSoundButton(this, { accent: ACCENT });
@@ -107,12 +107,11 @@ export class AxoScene extends Phaser.Scene {
     this.prompt(delta);
   }
 
-  private steer(pointer: Phaser.Input.Pointer, drag: boolean): void {
+  private steer(pointer: Phaser.Input.Pointer): void {
     if (this.session.phase === 'reunion' || this.finale) {
       return;
     }
-    this.dragging = drag && pointer.isDown;
-    this.target = { x: pointer.worldX, y: pointer.worldY };
+    this.target = fingerTarget({ x: pointer.worldX, y: pointer.worldY }, this.press);
   }
 
   private swim(delta: number): void {
@@ -121,20 +120,34 @@ export class AxoScene extends Phaser.Scene {
     }
     const before = this.swimmer;
     this.swimmer = swimToward(before, this.target, delta);
-    const moved = Math.hypot(this.swimmer.x - before.x, this.swimmer.y - before.y);
-    this.player.setPosition(this.swimmer.x, this.swimmer.y).setFlipX(this.swimmer.facing < 0);
-    this.player.anims.timeScale = moved > MOVING_PX ? 1 : IDLE_ANIM_SPEED;
+    const seconds = Math.max(delta, 1) / 1000;
+    const velocity = { x: (this.swimmer.x - before.x) / seconds, y: (this.swimmer.y - before.y) / seconds };
+    this.pose = turn(this.pose, velocity, delta);
+    this.player
+      .setPosition(this.swimmer.x, this.swimmer.y)
+      .setFlipX(this.pose.facing < 0)
+      .setAngle(spriteAngle(this.pose));
+    this.player.anims.timeScale = tailBeat(Math.hypot(velocity.x, velocity.y));
+  }
+
+  private head(): Point {
+    return headOf(this.swimmer, this.pose);
   }
 
   private checkReach(): void {
     if (this.session.phase === 'collecting') {
-      const found = collectPearls(findable(this.pearls, this.session.found), touchPoints(this.swimmer));
+      const touching = touchPoints(this.swimmer, this.pose);
+      if (openClams(this, this.pearls, touching, this.clockMs) > 0) {
+        this.idleMs = 0;
+        playSfx(this, 'clam');
+      }
+      const found = collectPearls(findable(this.pearls, this.session.found, this.clockMs), touching);
       if (found.length > 0) {
         this.collect(found);
       }
       return;
     }
-    if (this.session.phase === 'friend' && this.friendOut && touchPoints(this.swimmer).some((point) => reaches(point, this.friend, FRIEND_RADIUS))) {
+    if (this.session.phase === 'friend' && this.friendOut && touchPoints(this.swimmer, this.pose).some((point) => reaches(point, this.friend, FRIEND_RADIUS))) {
       this.reunite();
     }
   }
@@ -185,7 +198,7 @@ export class AxoScene extends Phaser.Scene {
     this.idleMs += delta;
     const goal = this.goal();
     if (goal) {
-      this.hints.update(delta, hintLevel(this.idleMs), headOf(this.swimmer), goal);
+      this.hints.update(delta, hintLevel(this.idleMs), this.head(), goal);
     }
   }
 
@@ -193,8 +206,8 @@ export class AxoScene extends Phaser.Scene {
     if (this.session.phase === 'friend') {
       return this.friendOut ? this.friend : null;
     }
-    const index = nearestPearl(findable(this.pearls, this.session.found), headOf(this.swimmer));
-    return index === null ? null : this.pearls[index].pearl;
+    const index = nearestPearl(findable(this.pearls, this.session.found, this.clockMs), this.head());
+    return index === null ? null : hintTarget(this.pearls[index], this.clockMs);
   }
 }
 

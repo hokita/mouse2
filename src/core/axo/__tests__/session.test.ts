@@ -17,17 +17,17 @@ describe('session', () => {
   it('can start straight in a later scene', () => {
     const session = createSession(2);
     expect(session).toMatchObject({ scene: 2, phase: 'collecting' });
-    expect(pearlsLeft(session)).toBe(5);
+    expect(pearlsLeft(session)).toBe(6);
   });
 
-  it('asks for three, then four, then five pearls', () => {
-    expect(SCENES.map((s) => s.pearls.length)).toEqual([3, 4, 5]);
+  it('asks for four, then five, then six pearls', () => {
+    expect(SCENES.map((s) => s.pearls.length)).toEqual([4, 5, 6]);
   });
 
   it('keeps collecting until the last pearl is found', () => {
     const session = findPearls(createSession(), [0, 1]);
     expect(session.phase).toBe('collecting');
-    expect(pearlsLeft(session)).toBe(1);
+    expect(pearlsLeft(session)).toBe(SCENES[0].pearls.length - 2);
   });
 
   it('calls the friend out once the tray is full', () => {
@@ -41,7 +41,7 @@ describe('session', () => {
   it('moves on to the next scene after the reunion', () => {
     const session = nextScene(meetFriend(findAll(createSession())));
     expect(session).toMatchObject({ scene: 1, phase: 'collecting' });
-    expect(pearlsLeft(session)).toBe(4);
+    expect(pearlsLeft(session)).toBe(5);
   });
 
   it('ends in the finale after the last scene', () => {

@@ -4,7 +4,7 @@ import { atlasProblems, parseAtlas } from '../../../core/atlas';
 import { allAxoFrames } from '../../../core/axo/axoSprites';
 import { summarizeGlb } from '../../../core/glb';
 
-const PROP_FRAMES = ['pearl', 'bubble', 'shell', 'stone', 'weed', 'weedTall'];
+const PROP_FRAMES = ['pearl', 'bubble', 'shell', 'clam', 'stone', 'weed', 'weedTall'];
 const SHEETS = {
   axo: { frames: allAxoFrames(), bytes: 350 * 1024, side: 2048 },
   'axo-props': { frames: PROP_FRAMES, bytes: 120 * 1024, side: 1024 },
@@ -15,6 +15,7 @@ const MODELS = {
   pearl: { triangles: 1500, bytes: 48 * 1024 },
   bubble: { triangles: 1500, bytes: 48 * 1024 },
   shell: { triangles: 2500, bytes: 64 * 1024 },
+  clam: { triangles: 2500, bytes: 64 * 1024 },
   stone: { triangles: 2000, bytes: 48 * 1024 },
   weed: { triangles: 1500, bytes: 48 * 1024 },
   weedTall: { triangles: 1500, bytes: 48 * 1024 },

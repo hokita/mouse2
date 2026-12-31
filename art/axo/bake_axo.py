@@ -78,6 +78,7 @@ PROPS = {
     "pearl": ((96, 96), pond_model.pearl, False),
     "bubble": ((132, 132), pond_model.bubble, False),
     "shell": ((150, 120), pond_model.shell, True),
+    "clam": ((150, 120), pond_model.clam, True),
     "stone": ((360, 230), pond_model.stone, True),
     "weed": ((120, 300), lambda: pond_model.weed(4, 7), True),
     "weedTall": ((150, 440), lambda: pond_model.weed(6, 11), True),

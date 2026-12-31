@@ -19,6 +19,15 @@ export const AXO = {
     },
   },
 
+  clam: {
+    durationSec: 0.62,
+    volume: 0.3,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('A3'), endFreq: noteToFreq('A4'), start: 0, duration: 0.18, gain: 0.34, attack: 0.1 });
+      bell(ctx, dest, 'A5', 0.1, 0.16);
+    },
+  },
+
   friend: {
     durationSec: 0.72,
     volume: 0.34,
