@@ -1,7 +1,7 @@
 import type { BestGame } from './core/best';
 import { PALETTE } from './ui/theme';
 
-export type GameIcon = 'ship' | 'car' | 'fish' | 'bobber' | 'sigil';
+export type GameIcon = 'ship' | 'car' | 'fish' | 'bobber' | 'sigil' | 'axo';
 
 export interface GameEntry {
   title: string;
@@ -53,5 +53,12 @@ export const GAMES: GameEntry[] = [
     sceneKey: 'QuestScene',
     accent: PALETTE.rose,
     icon: 'sigil',
+  },
+  {
+    title: 'Axo Pond',
+    tagline: 'Swim to the pearls, meet a friend',
+    sceneKey: 'AxoScene',
+    accent: PALETTE.axolotl,
+    icon: 'axo',
   },
 ];

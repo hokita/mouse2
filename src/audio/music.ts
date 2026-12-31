@@ -9,7 +9,7 @@ import { noise, tone } from './synth';
 // All three arrays in a spec MUST be 32 entries. The loop point comes from the
 // lead, so a short bass array would silently truncate the loop.
 
-export type MusicName = 'menu' | 'dodger' | 'car' | 'fish' | 'reel' | 'quest' | 'battle' | 'boss';
+export type MusicName = 'menu' | 'dodger' | 'car' | 'fish' | 'reel' | 'quest' | 'battle' | 'boss' | 'pond';
 export type Drum = 'kick' | 'hat' | null;
 
 export interface MusicSpec {
@@ -28,6 +28,30 @@ const k: Drum = 'kick';
 const h: Drum = 'hat';
 
 export const MUSIC: Record<MusicName, MusicSpec> = {
+  pond: {
+    bpm: 100,
+    leadType: 'sine',
+    leadGain: 0.12,
+    bass: [
+      'C3', _, _, _, _, _, _, _,
+      'A2', _, _, _, _, _, _, _,
+      'F2', _, _, _, _, _, _, _,
+      'G2', _, _, _, _, _, _, _,
+    ],
+    lead: [
+      'E5', _, 'G5', _, 'C6', _, _, _,
+      'C5', _, 'E5', _, 'A5', _, _, _,
+      'A4', _, 'C5', _, 'F5', _, _, _,
+      'B4', _, 'D5', _, 'G5', _, 'D5', _,
+    ],
+    drums: [
+      _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _,
+    ],
+  },
+
   // Calm, unhurried, and quiet enough to sit under a decision.
   menu: {
     bpm: 100,

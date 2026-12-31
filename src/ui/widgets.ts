@@ -257,6 +257,7 @@ export interface BackButtonOptions {
   onTap: () => void;
   /** Taps are dropped unless this returns true — see `ButtonOptions`. */
   isArmed?: () => boolean;
+  holdMs?: number;
 }
 
 /**
@@ -271,7 +272,7 @@ export interface BackButtonOptions {
  * change of mind, not as a tap.
  */
 export function createBackButton(scene: Phaser.Scene, options: BackButtonOptions): Phaser.GameObjects.Container {
-  const { accent = PALETTE.text, onTap, isArmed } = options;
+  const { accent = PALETTE.text, onTap, isArmed, holdMs } = options;
 
   const container = scene.add.container(WIDTH / 2, BACK_Y).setDepth(DEPTH.hud);
   const halfW = BACK_WIDTH / 2;
@@ -290,12 +291,47 @@ export function createBackButton(scene: Phaser.Scene, options: BackButtonOptions
   const label = scene.add.text(0, 0, '‹ MENU', labelStyle(13, accent)).setOrigin(0.5, 0.5);
   label.setLetterSpacing(2);
 
-  container.add([bg, label]);
+  const meter = scene.add.graphics();
+  const drawMeter = (progress: number): void => {
+    meter.clear();
+    const width = BACK_WIDTH * progress;
+    if (width > 0) {
+      meter.fillStyle(accent, 0.45);
+      meter.fillRoundedRect(-halfW, -halfH, width, BACK_HEIGHT, Math.min(RADIUS.pill, width / 2));
+    }
+  };
+
+  container.add([bg, meter, label]);
   container.setSize(BACK_WIDTH, BACK_HEIGHT);
   container.setInteractive(hitAreaFor(BACK_WIDTH, BACK_HEIGHT));
 
   /** True only while a press that started on this chip is still on it. */
   let holding = false;
+  let hold: Phaser.Tweens.Tween | null = null;
+  const leave = (): void => {
+    playSfx(scene, 'tap');
+    onTap();
+  };
+  const stopHold = (): void => {
+    hold?.stop();
+    hold = null;
+    drawMeter(0);
+  };
+  const startHold = (duration: number): void => {
+    hold = scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration,
+      onUpdate: (tween) => drawMeter(tween.getValue() ?? 0),
+      onComplete: () => {
+        hold = null;
+        holding = false;
+        paint(false);
+        drawMeter(0);
+        leave();
+      },
+    });
+  };
 
   container.on(
     'pointerdown',
@@ -314,6 +350,9 @@ export function createBackButton(scene: Phaser.Scene, options: BackButtonOptions
       event.stopPropagation();
       holding = true;
       paint(true);
+      if (holdMs !== undefined) {
+        startHold(holdMs);
+      }
     }
   );
 
@@ -330,18 +369,23 @@ export function createBackButton(scene: Phaser.Scene, options: BackButtonOptions
       }
       holding = false;
       paint(false);
+      if (holdMs !== undefined) {
+        event.stopPropagation();
+        stopHold();
+        return;
+      }
       if (isArmed && !isArmed()) {
         return;
       }
       event.stopPropagation();
-      playSfx(scene, 'tap');
-      onTap();
+      leave();
     }
   );
 
   container.on('pointerout', () => {
     holding = false;
     paint(false);
+    stopHold();
   });
 
   return container;

@@ -31,6 +31,7 @@ export const PALETTE = {
   amber: 0xffb347,
   rose: 0xff5f7e,
   mint: 0x5ef2a8,
+  axolotl: 0xff9cc2,
 
   /**
    * Two greens, originally Car Racer's night verge and now the pond's reeds

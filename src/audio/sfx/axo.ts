@@ -1,0 +1,40 @@
+import { noteToFreq } from '../notes';
+import { tone } from '../synth';
+import type { SfxSpec } from './spec';
+
+export const AXO_MAX_VOLUME = 0.4;
+
+function bell(ctx: BaseAudioContext, dest: AudioNode, note: string, start: number, gain: number): void {
+  tone(ctx, dest, { type: 'sine', freq: noteToFreq(note), start, duration: 0.5, gain, attack: 0.02 });
+  tone(ctx, dest, { type: 'sine', freq: noteToFreq(note) * 2, start, duration: 0.3, gain: gain * 0.3, attack: 0.02 });
+}
+
+export const AXO = {
+  pearl: {
+    durationSec: 0.62,
+    volume: 0.34,
+    render(ctx, dest) {
+      bell(ctx, dest, 'E5', 0, 0.4);
+      bell(ctx, dest, 'B5', 0.09, 0.28);
+    },
+  },
+
+  friend: {
+    durationSec: 0.72,
+    volume: 0.34,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('G4'), endFreq: noteToFreq('C5'), start: 0, duration: 0.22, gain: 0.36, attack: 0.2 });
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('E5'), endFreq: noteToFreq('G5'), start: 0.24, duration: 0.3, gain: 0.32, attack: 0.2 });
+      bell(ctx, dest, 'C6', 0.2, 0.12);
+    },
+  },
+
+  hooray: {
+    durationSec: 1.3,
+    volume: 0.36,
+    render(ctx, dest) {
+      ['C5', 'E5', 'G5', 'C6', 'E6'].forEach((note, index) => bell(ctx, dest, note, index * 0.12, 0.3));
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('C4'), start: 0.48, duration: 0.8, gain: 0.2, attack: 0.1 });
+    },
+  },
+} satisfies Record<string, SfxSpec>;

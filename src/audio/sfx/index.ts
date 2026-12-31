@@ -1,3 +1,4 @@
+import { AXO } from './axo';
 import { CAR } from './car';
 import { DODGER } from './dodger';
 import { FISHING } from './fishing';
@@ -22,6 +23,7 @@ export const SFX = {
   ...CAR,
   ...FISHING,
   ...SIGIL,
+  ...AXO,
 };
 
 export type SfxName = keyof typeof SFX;

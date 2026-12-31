@@ -6,6 +6,7 @@ import { FishScene } from './scenes/FishScene';
 import { BiteScene } from './scenes/BiteScene';
 import { QuestScene } from './scenes/QuestScene';
 import { BattleScene } from './scenes/BattleScene';
+import { AxoScene } from './scenes/AxoScene';
 import { WIDTH, HEIGHT } from './gameConfig';
 import { PALETTE, css } from './ui/theme';
 import { initAudio } from './audio/bus';
@@ -34,7 +35,7 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [MenuScene, GameScene, CarScene, FishScene, BiteScene, QuestScene, BattleScene],
+  scene: [MenuScene, GameScene, CarScene, FishScene, BiteScene, QuestScene, BattleScene, AxoScene],
 };
 
 // Rendering buffers off an OfflineAudioContext takes real time — 75–160 ms in

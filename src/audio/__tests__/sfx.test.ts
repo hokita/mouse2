@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SFX } from '../sfx';
+import { AXO, AXO_MAX_VOLUME } from '../sfx/axo';
 import { CAR } from '../sfx/car';
 import { DODGER } from '../sfx/dodger';
 import { FISHING } from '../sfx/fishing';
@@ -96,8 +97,8 @@ class FakeContext {
 // test above iterates the composed record so none of them would notice a
 // sound going missing. Comparing key counts is what catches that a duplicate
 // happened at all.
-it('composes SFX from five modules with no name collisions', () => {
-  const modules = [SHARED, DODGER, CAR, FISHING, SIGIL];
+it('composes SFX from six modules with no name collisions', () => {
+  const modules = [SHARED, DODGER, CAR, FISHING, SIGIL, AXO];
   const total = modules.reduce((sum, mod) => sum + Object.keys(mod).length, 0);
   expect(Object.keys(SFX)).toHaveLength(total);
 });
@@ -115,5 +116,11 @@ describe.each(Object.entries(SFX))('SFX.%s', (_name, spec) => {
   it('plays at a volume between 0 and 1', () => {
     expect(spec.volume).toBeGreaterThan(0);
     expect(spec.volume).toBeLessThanOrEqual(1);
+  });
+});
+
+describe.each(Object.entries(AXO))('AXO.%s', (_name, spec) => {
+  it('stays soft for small ears', () => {
+    expect(spec.volume).toBeLessThanOrEqual(AXO_MAX_VOLUME);
   });
 });

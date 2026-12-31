@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { readBest } from '../core/best';
 import { browserStorage } from '../browserStorage';
 import { playMusic, playSfx } from '../audio/bus';
-import { WIDTH, HEIGHT } from '../gameConfig';
+import { WIDTH } from '../gameConfig';
 import { GAMES } from '../games';
 import type { GameEntry, GameIcon } from '../games';
 import { PALETTE, RADIUS, bodyStyle, displayStyle, labelStyle } from '../ui/theme';
@@ -17,26 +17,21 @@ import fishIconUrl from '../assets/sprites/fish-icon.webp';
 import { loadReelSprites } from '../ui/reelTextures';
 import { BOBBER_HEIGHT, BOBBER_WIDTH, REEL_ATLAS, bobberFrameFor } from '../core/reelSprites';
 import sigilIconUrl from '../assets/sprites/sigil-icon.webp';
+import axoIconUrl from '../assets/sprites/axo-icon.webp';
+import { EYEBROW_Y, FOOTER_Y, TAGLINE_Y, TITLE_Y, cardLayout } from '../core/menuLayout';
 import { DEPTH, containerHitArea, createSoundButton, createStarBackdrop, transitionTo } from '../ui/widgets';
 import type { Starfield } from '../ui/widgets';
 import { CAR_ART_HEIGHT, CAR_ART_WIDTH, CAR_SPRITES, STRAIGHT, loadCarSprites, playerFrame } from './car/carSprites';
 
-// Sized around five cards. The stack is now the tallest thing on this screen,
-// so the card height is set by what has to clear the title above and the
-// footer below rather than by what looks comfortable on its own: five at 90px
-// plus their gaps ends 35px clear of the footer, and a sixth game will mean
-// rethinking the layout rather than shaving another two pixels off.
-const TITLE_Y = HEIGHT * 0.24;
 const CARD_WIDTH = 350;
-const CARD_HEIGHT = 90;
-const CARD_SPACING = 13;
-const FIRST_CARD_Y = 366;
 const TWO_ROWS = { title: -14, tagline: 13, best: 0 };
 const THREE_ROWS = { title: -22, tagline: 2, best: 23 };
 const SHIP_ICON = 'menu-ship-icon';
 const FISH_ICON = 'menu-fish-icon';
 const SIGIL_ICON = 'menu-sigil-icon';
 const SIGIL_ICON_SIZE = 62;
+const AXO_ICON = 'menu-axo-icon';
+const AXO_ICON_WIDTH = 70;
 
 export class MenuScene extends Phaser.Scene {
   private stars!: Starfield;
@@ -53,6 +48,7 @@ export class MenuScene extends Phaser.Scene {
     loadCarSprites(this);
     this.load.image(FISH_ICON, fishIconUrl);
     this.load.image(SIGIL_ICON, sigilIconUrl);
+    this.load.image(AXO_ICON, axoIconUrl);
     loadReelSprites(this);
   }
 
@@ -69,7 +65,7 @@ export class MenuScene extends Phaser.Scene {
     this.cameras.main.fadeIn(320, 0, 0, 0);
 
     const eyebrow = this.add
-      .text(WIDTH / 2, TITLE_Y - 52, 'PICK YOUR RUN', labelStyle(13, PALETTE.cyan))
+      .text(WIDTH / 2, EYEBROW_Y, 'PICK YOUR RUN', labelStyle(13, PALETTE.cyan))
       .setOrigin(0.5, 0.5)
       .setDepth(DEPTH.hud);
     eyebrow.setLetterSpacing(5);
@@ -92,13 +88,14 @@ export class MenuScene extends Phaser.Scene {
     rule.fillRoundedRect(WIDTH / 2 - 26, TITLE_Y + 44, 52, 4, 2);
 
     this.add
-      .text(WIDTH / 2, TITLE_Y + 74, 'Five small games. One thumb.', bodyStyle(15))
+      .text(WIDTH / 2, TAGLINE_Y, 'Six small games. One thumb.', bodyStyle(15))
       .setOrigin(0.5, 0.5)
       .setDepth(DEPTH.hud);
 
+    const layout = cardLayout(GAMES.length);
     GAMES.forEach((game, index) => {
-      const y = FIRST_CARD_Y + index * (CARD_HEIGHT + CARD_SPACING);
-      const card = this.createCard(game, y);
+      const y = layout.centres[index];
+      const card = this.createCard(game, y, layout.height);
 
       // Stagger the cards in under the title so the menu arrives rather than
       // just appearing.
@@ -115,7 +112,7 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const footer = this.add
-      .text(WIDTH / 2, HEIGHT - 74, 'TAP OR DRAG TO PLAY', labelStyle(12, PALETTE.muted))
+      .text(WIDTH / 2, FOOTER_Y, 'TAP OR DRAG TO PLAY', labelStyle(12, PALETTE.muted))
       .setOrigin(0.5, 0.5)
       .setDepth(DEPTH.hud);
     footer.setLetterSpacing(4);
@@ -139,14 +136,14 @@ export class MenuScene extends Phaser.Scene {
     this.stars.scroll(delta * 0.012);
   }
 
-  private createCard(game: GameEntry, y: number): Phaser.GameObjects.Container {
+  private createCard(game: GameEntry, y: number, cardHeight: number): Phaser.GameObjects.Container {
     const card = this.add.container(WIDTH / 2, y).setDepth(DEPTH.hud);
     const halfW = CARD_WIDTH / 2;
-    const halfH = CARD_HEIGHT / 2;
+    const halfH = cardHeight / 2;
 
     const glow = this.add
       .image(0, 0, TEX.glow)
-      .setDisplaySize(CARD_WIDTH * 1.15, CARD_HEIGHT * 1.7)
+      .setDisplaySize(CARD_WIDTH * 1.15, cardHeight * 1.7)
       .setTint(game.accent)
       .setAlpha(0.16);
 
@@ -154,7 +151,7 @@ export class MenuScene extends Phaser.Scene {
     const paint = (pressed: boolean): void => {
       bg.clear();
       bg.fillStyle(PALETTE.surface, pressed ? 1 : 0.96);
-      bg.fillRoundedRect(-halfW, -halfH, CARD_WIDTH, CARD_HEIGHT, RADIUS.card);
+      bg.fillRoundedRect(-halfW, -halfH, CARD_WIDTH, cardHeight, RADIUS.card);
       // A hairline along the top edge lifts the card off the starfield. A
       // half-height highlight would do it too, but its lower edge shows up as
       // a line straight across the middle of the card.
@@ -164,7 +161,7 @@ export class MenuScene extends Phaser.Scene {
       bg.lineTo(halfW - 22, -halfH + 1.5);
       bg.strokePath();
       bg.lineStyle(2, game.accent, pressed ? 0.9 : 0.45);
-      bg.strokeRoundedRect(-halfW, -halfH, CARD_WIDTH, CARD_HEIGHT, RADIUS.card);
+      bg.strokeRoundedRect(-halfW, -halfH, CARD_WIDTH, cardHeight, RADIUS.card);
     };
     paint(false);
 
@@ -197,8 +194,8 @@ export class MenuScene extends Phaser.Scene {
     bestText.setLetterSpacing(1.5);
 
     card.add([glow, bg, plate, icon, title, tagline, chevron, bestText]);
-    card.setSize(CARD_WIDTH, CARD_HEIGHT);
-    card.setInteractive(containerHitArea(CARD_WIDTH, CARD_HEIGHT));
+    card.setSize(CARD_WIDTH, cardHeight);
+    card.setInteractive(containerHitArea(CARD_WIDTH, cardHeight));
 
     this.cards.push(card);
 
@@ -242,6 +239,9 @@ export class MenuScene extends Phaser.Scene {
     if (icon === 'fish') {
       const scale = 0.78;
       return this.add.image(0, 0, FISH_ICON).setDisplaySize(FISH_WIDTH * scale, FISH_HEIGHT * scale);
+    }
+    if (icon === 'axo') {
+      return this.add.image(0, 0, AXO_ICON).setDisplaySize(AXO_ICON_WIDTH, (AXO_ICON_WIDTH * 2) / 3);
     }
     if (icon === 'sigil') {
       return this.add.image(0, 0, SIGIL_ICON).setDisplaySize(SIGIL_ICON_SIZE, SIGIL_ICON_SIZE);
