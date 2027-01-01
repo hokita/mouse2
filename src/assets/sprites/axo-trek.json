@@ -179,6 +179,126 @@
     "w": 380,
     "h": 300
    }
+  },
+  "pad": {
+   "frame": {
+    "x": 382,
+    "y": 702,
+    "w": 220,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 110
+   }
+  },
+  "padLit": {
+   "frame": {
+    "x": 604,
+    "y": 702,
+    "w": 220,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 110
+   }
+  },
+  "gate": {
+   "frame": {
+    "x": 826,
+    "y": 702,
+    "w": 200,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 260
+   }
+  },
+  "glowShell": {
+   "frame": {
+    "x": 1028,
+    "y": 702,
+    "w": 110,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 110,
+    "h": 110
+   }
+  },
+  "gateBlock": {
+   "frame": {
+    "x": 1140,
+    "y": 702,
+    "w": 240,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 190
+   }
+  },
+  "flow": {
+   "frame": {
+    "x": 1382,
+    "y": 702,
+    "w": 200,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 70
+   }
   }
  },
  "meta": {

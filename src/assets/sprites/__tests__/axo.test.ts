@@ -27,6 +27,10 @@ const MODELS = {
   conch: { triangles: 2500, bytes: 64 * 1024 },
   lampLit: { triangles: 2500, bytes: 64 * 1024 },
   treasure: { triangles: 8000, bytes: 200 * 1024 },
+  pad: { triangles: 2500, bytes: 48 * 1024 },
+  gate: { triangles: 4000, bytes: 96 * 1024 },
+  glowShell: { triangles: 3000, bytes: 64 * 1024 },
+  gateBlock: { triangles: 4000, bytes: 96 * 1024 },
 } as const;
 
 describe.each(Object.keys(SHEETS) as (keyof typeof SHEETS)[])('%s sprite sheet', (name) => {

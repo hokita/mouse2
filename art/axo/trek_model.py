@@ -217,3 +217,127 @@ def treasure():
         mat = gold if k % 5 == 0 else pearl_mat
         parts.append(sphere("Heap", Vector((r * math.sin(a) * 1.3, -r * math.cos(a) * 1.2, 0.55 + 0.2 * (1 - r))), 0.2, mat, (1, 1, 1), 16, 10))
     return common.join(parts, "Treasure")
+
+
+PAD_STONE = 0x9AA3AD
+PAD_TILT = 48.0
+PAD_GLOW = 0x7FF2FF
+KELP = 0x4E9E5C
+KELP_TIE = 0xC9A56B
+GLOW_SHELL = 0x5FD8F0
+GLOW_SHELL_LIP = 0xFFB8F0
+CORAL = 0xF29A8E
+FLOW = 0xE8FBFF
+
+
+def pad(lit):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+    for v in bm.verts:
+        n = noise(v.co * 1.4 + Vector((4.0, 4.0, 4.0)))
+        v.co = Vector((v.co.x * 1.35, v.co.y * 1.0, v.co.z * 0.32 + 0.3)) * (1 + 0.05 * n)
+    base = common.finish(common.mesh_object("PadStone", bm, [pond_model.stone_material("PadStone", PAD_STONE)]), sharp_degrees=180.0)
+    carve = common.material("PadCarve", PAD_GLOW if lit else shade(PAD_STONE, -0.4), 0.4, emission=PAD_GLOW, strength=1.8 if lit else 0.0)
+    top = 0.6
+    spine = [Vector((0.62 - 1.2 * k / 8, 0.0, top + 0.02 * math.sin(math.pi * k / 8))) + Vector((0, -0.14 * math.sin(2.2 * k / 8 * math.pi), 0)) for k in range(9)]
+    parts = [base, tube("CarveBody", spine, [0.15, 0.17, 0.16, 0.14, 0.12, 0.1, 0.08, 0.06, 0.03], carve, segments=8)]
+    parts.append(sphere("CarveHead", Vector((0.72, 0.0, top + 0.02)), 0.22, carve, (1.0, 1.15, 0.45), 16, 10))
+    for side in (-1, 1):
+        for k, angle in enumerate((40, 70, 100)):
+            a = math.radians(angle)
+            root = Vector((0.66, side * 0.18, top + 0.03))
+            tip = root + Vector((-0.28 * math.cos(a) + 0.1, side * 0.3 * math.sin(a), 0.02))
+            parts.append(tube("CarveGill", [root, tip], [0.05, 0.025], carve, segments=6))
+        for x in (0.35, -0.2):
+            parts.append(tube("CarveLeg", [Vector((x, side * 0.12, top)), Vector((x + 0.06, side * 0.32, top))], [0.05, 0.035], carve, segments=6))
+    stone_pad = common.join(parts, "Pad")
+    stone_pad.rotation_euler = (math.radians(PAD_TILT), 0.0, 0.0)
+    common.activate(stone_pad)
+    bpy.ops.object.transform_apply(rotation=True)
+    return stone_pad
+
+
+def kelp_gate(seed=31):
+    rng = random.Random(seed)
+    kelp = common.material("GateKelp", KELP, 0.5)
+    kelp.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.3
+    tie = common.material("GateTie", KELP_TIE, 0.7)
+    parts = []
+    stalks = 5
+    for k in range(stalks):
+        x = -0.9 + 1.8 * k / (stalks - 1)
+        lean = rng.uniform(-0.05, 0.05)
+        points = [Vector((x + lean * z * z, 0.0, z)) for z in (0.0, 0.5, 1.0, 1.5, 2.0, 2.3)]
+        parts.append(tube("Stalk", points, [0.13, 0.14, 0.13, 0.13, 0.12, 0.09], kelp, segments=10))
+        parts.append(sphere("Bulb", Vector((x + lean * 5.3, 0.0, 2.35)), 0.15, kelp, (1, 1, 1.3), 12, 8))
+    for z in (0.55, 1.6):
+        band = [Vector((-1.05 + 2.1 * k / 10, -0.12, z + 0.04 * math.sin(k * 1.7))) for k in range(11)]
+        parts.append(tube("Band", band, [0.07] * len(band), tie, segments=8))
+    for k in range(4):
+        leaf = pond_model.ribbon(rng.uniform(-0.8, 0.8), rng.uniform(-0.3, 0.3), rng.uniform(0.6, 1.0), 0.12, kelp, seed + k)
+        leaf.location = (0, -0.1, rng.uniform(0.2, 1.4))
+        common.activate(leaf)
+        bpy.ops.object.transform_apply(location=True)
+        parts.append(leaf)
+    return common.join(parts, "Gate")
+
+
+def glow_shell():
+    shell_mat = common.material("GlowShell", GLOW_SHELL, 0.25, emission=GLOW_SHELL, strength=0.45)
+    shell_mat.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.6
+    lip = common.material("GlowLip", GLOW_SHELL_LIP, 0.3, emission=GLOW_SHELL_LIP, strength=0.5)
+    bm = bmesh.new()
+    steps, around = 40, 16
+    sections = []
+    for i in range(steps + 1):
+        t = i / steps
+        turn = 2.6 * math.pi * t
+        radius = 0.08 + 0.42 * t
+        centre = Vector((radius * 1.4 * math.cos(turn), 0.0, 0.5 + radius * 1.4 * math.sin(turn)))
+        tube_r = 0.06 + 0.3 * t
+        ring = []
+        for k in range(around):
+            a = 2 * math.pi * k / around
+            out = Vector((math.cos(turn) * math.cos(a), math.sin(a), math.sin(turn) * math.cos(a)))
+            ring.append(centre + out * tube_r)
+        sections.append(ring)
+    common.loft(bm, sections)
+    body = common.finish(common.mesh_object("Spiral", bm, [shell_mat]), sharp_degrees=180.0)
+    mouth = sphere("Mouth", Vector((0.5 * 1.4 * math.cos(2.6 * math.pi), -0.05, 0.5 + 0.5 * 1.4 * math.sin(2.6 * math.pi))), 0.24, lip, (1.0, 0.4, 1.0), 16, 10)
+    return common.join([body, mouth], "GlowShell")
+
+
+def gate_block(seed=41):
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=4, use_grid_fill=True)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 1.25, v.co.y * 0.5, v.co.z * 0.95 + 0.95))
+    block = common.mesh_object("Block", bm, [rock_material("GateStone", 0xC7B59A)])
+    common.bevel(block, 0.18, segments=3)
+    block = common.finish(block, sharp_degrees=180.0)
+    coral = common.material("Coral", CORAL, 0.55)
+    coral.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.3
+    parts = [block]
+    for k in range(7):
+        x = rng.uniform(-1.2, 1.2)
+        z = rng.choice((0.1, 1.85))
+        parts.append(sphere("Bump", Vector((x, -0.45, z)), rng.uniform(0.14, 0.22), coral, (1, 0.8, 1), 12, 8))
+    socket = common.material("Socket", shade(0xC7B59A, -0.35), 0.8)
+    parts.append(sphere("Socket", Vector((0, -0.5, 0.95)), 0.55, socket, (1, 0.25, 1), 20, 10))
+    return common.join(parts, "GateBlock")
+
+
+def flow():
+    mat = common.material("Flow", FLOW, 0.2, emission=FLOW, strength=0.6, alpha=0.55)
+    bm = bmesh.new()
+    sections = []
+    for i in range(25):
+        t = i / 24
+        x = -1.6 + 3.2 * t
+        z = 0.22 * math.sin(t * math.pi * 1.6)
+        half = 0.13 * math.sin(math.pi * t) ** 0.7 + 0.005
+        sections.append([Vector((x, -0.02, z - half)), Vector((x, 0.02, z - half)), Vector((x, 0.02, z + half)), Vector((x, -0.02, z + half))])
+    common.loft(bm, sections)
+    return common.finish(common.mesh_object("Flow", bm, [mat]), sharp_degrees=180.0)

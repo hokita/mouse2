@@ -26,8 +26,14 @@ PROPS = {
     "lampDim": ((130, 150), lambda: trek_model.lamp(False), True),
     "lampLit": ((130, 150), lambda: trek_model.lamp(True), True),
     "treasure": ((380, 300), trek_model.treasure, True),
+    "pad": ((220, 110), lambda: trek_model.pad(False), True),
+    "padLit": ((220, 110), lambda: trek_model.pad(True), True),
+    "gate": ((200, 260), trek_model.kelp_gate, True),
+    "glowShell": ((110, 110), trek_model.glow_shell, False),
+    "gateBlock": ((240, 190), trek_model.gate_block, True),
+    "flow": ((200, 70), trek_model.flow, False),
 }
-MODELS = {"wall", "door", "boulder", "fishAwake", "conch", "lampLit", "treasure"}
+MODELS = {"wall", "door", "boulder", "fishAwake", "conch", "lampLit", "treasure", "pad", "gate", "glowShell", "gateBlock"}
 
 
 def render_prop(name, path):

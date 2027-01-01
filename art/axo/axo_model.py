@@ -12,7 +12,11 @@ LOOKS = {
     "gold": (0xFFD66E, 0xFF8A3D),
     "sky": (0xA6CCFF, 0x4F7DFF),
     "mint": (0xB2F0C8, 0x2FB37A),
+    "moon": (0xC4B2FF, 0x8A5CFF),
+    "coral": (0xFF7A3D, 0xC41E3A),
+    "teal": (0x2F7F86, 0xBFF3EE),
 }
+GLOW = {"moon": (0xFFD23F, 1.4, 0.9)}
 INK = 0x22161E
 BODY_SEGMENTS = 20
 SPINE = (
@@ -62,7 +66,7 @@ def wave(x, phase):
     return WAVE_AMPLITUDE * reach * reach * math.sin(phase - 2 * math.pi * (WAVE_START - x) / WAVE_LENGTH)
 
 
-def skin_material(name, color):
+def skin_material(name, color, glow=None):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     tree = mat.node_tree
@@ -85,11 +89,19 @@ def skin_material(name, color):
     spots = ramp(tree, freckles.outputs["Distance"], ((0.0, (0.0, 0.0, 0.0, 1.0)), (0.12, (1.0, 1.0, 1.0, 1.0))), "LINEAR")
     speckled = mix_rgb(tree, 0.08, common.srgb(shade(color, -0.35)), tone)
     tree.links.new(mix_rgb(tree, spots, speckled, tone), bsdf.inputs["Base Color"])
+    if glow:
+        glow_color, spot_strength, _ = glow
+        bsdf.inputs["Emission Color"].default_value = common.srgb(glow_color)
+        stars = tree.nodes.new("ShaderNodeTexVoronoi")
+        stars.inputs["Scale"].default_value = 5.0
+        tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"], stars.inputs["Vector"])
+        glow_spots = ramp(tree, stars.outputs["Distance"], ((0.0, (spot_strength,) * 3 + (1.0,)), (0.22, (0.0, 0.0, 0.0, 1.0))), "LINEAR")
+        tree.links.new(glow_spots, bsdf.inputs["Emission Strength"])
     return mat
 
 
-def gill_material(name, color):
-    mat = common.material(name, color, 0.45, emission=color, strength=0.12)
+def gill_material(name, color, strength=0.12):
+    mat = common.material(name, color, 0.45, emission=color, strength=strength)
     mat.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.4
     return mat
 
@@ -189,9 +201,10 @@ def smile(mats):
 
 def materials(look):
     skin, frill = LOOKS[look]
+    glow = GLOW.get(look)
     return {
-        "skin": skin_material(f"Skin-{look}", skin),
-        "gill": gill_material(f"Gill-{look}", frill),
+        "skin": skin_material(f"Skin-{look}", skin, glow),
+        "gill": gill_material(f"Gill-{look}", frill, glow[2] if glow else 0.12),
         "fin": fin_material(f"Fin-{look}", skin),
         "toe": common.material(f"Toe-{look}", shade(skin, 0.2), 0.4),
         "blush": common.material(f"Blush-{look}", shade(frill, 0.3), 0.6),
