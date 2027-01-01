@@ -1,16 +1,16 @@
 import Phaser from 'phaser';
 import { HEIGHT } from '../../gameConfig';
+import { LOCKS } from '../../core/axo/stages';
 import { AREA_COUNT, AREA_WIDTH } from '../../core/axo/trek';
 import type { Decor, Gap } from '../../core/axo/trek';
 import { prefersReducedMotion } from '../../ui/motion';
 import { DEPTH } from '../../ui/widgets';
-import { POND_IMAGE, addProp, addTrek } from './axoArt';
+import { ART_DETAIL, POND_IMAGE, addProp, addTrek } from './axoArt';
 
 const BUBBLE_EVERY_MS = 1400;
 const BUBBLE_RISE_MS = { min: 5000, max: 7500 };
 const BUBBLE_SCALE = { min: 0.1, max: 0.22 };
 const BUBBLE_TOP = 150;
-const CAVE_AREA = 3;
 const CAVE_TINT = 0x6f7f96;
 const WALL_STEP = 330;
 
@@ -23,8 +23,11 @@ export const WORLD_DEPTH = {
   walls: DEPTH.world + 2,
   dark: DEPTH.world + 3,
   lit: DEPTH.world + 4,
+  flow: DEPTH.world + 5,
   player: DEPTH.world + 6,
 } as const;
+
+export const DARK_AREAS: readonly number[] = LOCKS.flatMap((lock) => (lock.kind === 'door' && lock.dark ? [lock.gap.wall] : []));
 
 export function createPondBackdrop(scene: Phaser.Scene): void {
   for (let area = 0; area < AREA_COUNT; area += 1) {
@@ -33,7 +36,7 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
       .setDisplaySize(AREA_WIDTH, HEIGHT)
       .setFlipX(area % 2 === 1)
       .setDepth(DEPTH.backdrop);
-    if (area === CAVE_AREA) {
+    if (DARK_AREAS.includes(area)) {
       tile.setTint(CAVE_TINT);
     }
   }
@@ -70,13 +73,22 @@ export function placeDecor(scene: Phaser.Scene, decor: readonly Decor[]): void {
   }
 }
 
+function stackDown(scene: Phaser.Scene, x: number, from: number, to: number): void {
+  for (let top = from; top < to; top += WALL_STEP) {
+    const piece = addTrek(scene, 'wall', x, top).setOrigin(0.5, 0).setFlipX(top !== from).setDepth(WORLD_DEPTH.walls);
+    if (to < HEIGHT) {
+      piece.setCrop(0, 0, piece.width, Math.min(piece.height, (to - top) * ART_DETAIL));
+    }
+  }
+}
+
 export function placeWalls(scene: Phaser.Scene, gaps: readonly Gap[]): void {
-  for (const gap of gaps) {
-    for (let top = gap.bottom; top < HEIGHT; top += WALL_STEP) {
-      addTrek(scene, 'wall', gap.x, top).setOrigin(0.5, 0).setFlipX(top !== gap.bottom).setDepth(WORLD_DEPTH.walls);
+  for (const x of new Set(gaps.map((gap) => gap.x))) {
+    const stops = gaps.filter((gap) => gap.x === x).sort((a, b) => a.top - b.top);
+    const [first] = stops;
+    for (let bottom = first.top; bottom > 0; bottom -= WALL_STEP) {
+      addTrek(scene, 'wall', x, bottom).setOrigin(0.5, 1).setFlipY(true).setFlipX(bottom !== first.top).setDepth(WORLD_DEPTH.walls);
     }
-    for (let bottom = gap.top; bottom > 0; bottom -= WALL_STEP) {
-      addTrek(scene, 'wall', gap.x, bottom).setOrigin(0.5, 1).setFlipY(true).setFlipX(bottom !== gap.top).setDepth(WORLD_DEPTH.walls);
-    }
+    stops.forEach((gap, index) => stackDown(scene, x, gap.bottom, stops[index + 1]?.top ?? HEIGHT));
   }
 }

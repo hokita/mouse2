@@ -90,4 +90,39 @@ export const AXO = {
       tone(ctx, dest, { type: 'sine', freq: noteToFreq('E3'), endFreq: noteToFreq('C3'), start: 0, duration: 0.25, gain: 0.4, attack: 0.05 });
     },
   },
+
+  pad: {
+    durationSec: 0.6,
+    volume: 0.3,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'sine', freq: noteToFreq('C4'), start: 0, duration: 0.12, gain: 0.3, attack: 0.05 });
+      bell(ctx, dest, 'G5', 0.06, 0.24);
+    },
+  },
+
+  gate: {
+    durationSec: 0.9,
+    volume: 0.3,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('E3'), endFreq: noteToFreq('E4'), start: 0, duration: 0.6, gain: 0.3, attack: 0.3 });
+      bell(ctx, dest, 'B5', 0.35, 0.18);
+    },
+  },
+
+  calm: {
+    durationSec: 1.1,
+    volume: 0.3,
+    render(ctx, dest) {
+      ['G6', 'E6', 'C6', 'G5'].forEach((note, index) => bell(ctx, dest, note, index * 0.14, 0.18));
+    },
+  },
+
+  block: {
+    durationSec: 0.8,
+    volume: 0.32,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'sine', freq: noteToFreq('A2'), endFreq: noteToFreq('D2'), start: 0, duration: 0.45, gain: 0.45, attack: 0.08 });
+      bell(ctx, dest, 'D6', 0.25, 0.16);
+    },
+  },
 } satisfies Record<string, SfxSpec>;

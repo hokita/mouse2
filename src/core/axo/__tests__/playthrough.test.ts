@@ -1,99 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import { CLAM_RISE_MS, clamPearlAt, opensClam } from '../clam';
-import { headOf, touchPoints, turn } from '../heading';
-import type { Pose } from '../heading';
-import { FRIEND_RADIUS, PEARL_RADIUS, reaches } from '../pickup';
-import type { Point } from '../point';
-import { blowHorn, createQuest, findPearl, gapOpen, goals, joinFriend, lightLamp, pushBoulder, reachTreasure } from '../quest';
-import type { Goal, Quest } from '../quest';
-import { GAPS, TREK, pearlAt, routeToward } from '../trek';
-import { LOCK_REACH, gapRect, swimThrough, touchesRect, wallRects } from '../walls';
+import type { Goal } from '../goals';
+import { GAPS } from '../stages';
+import { FRIENDS, WALL_COUNT } from '../trek';
+import { playLikeAChild, playStraight } from './bot';
 
-const FRAME_MS = 1000 / 60;
-const GIVE_UP_MS = 120_000;
-const boulderGap = GAPS[1];
+const MINUTE = 60_000;
+const FORKS = [
+  { door: 'forkDoor', rock: 'rock', skippable: 'sky' },
+  { door: 'fork2Door', rock: 'fork2Rock', skippable: 'teal' },
+] as const;
+type Way = 'door' | 'rock';
 
-interface Bot {
-  quest: Quest;
-  at: Point;
-  pose: Pose;
-  clamOpenedAt: number | null;
-  clockMs: number;
+function prefer(ways: readonly [Way, Way]): (goal: Goal) => boolean {
+  return (goal) =>
+    FORKS.every((fork, i) =>
+      ways[i] === 'door'
+        ? !(goal.kind === 'push' && goal.lock === fork.rock) && !(goal.kind === 'friend' && goal.look === fork.skippable)
+        : !(goal.kind === 'find' && goal.lock === fork.door)
+    );
 }
 
-function pearlSpot(bot: Bot, index: number): Point {
-  const spot = TREK.pearls[index];
-  return spot.kind === 'clam' ? clamPearlAt(spot, bot.clamOpenedAt, bot.clockMs) : pearlAt(spot, bot.clockMs);
-}
-
-function spotOf(bot: Bot, goal: Goal): Point {
-  switch (goal.kind) {
-    case 'pearl':
-      return pearlSpot(bot, goal.index);
-    case 'friend':
-      return TREK.gold;
-    case 'boulder':
-      return { x: boulderGap.x, y: (boulderGap.top + boulderGap.bottom) / 2 };
-    case 'horn':
-      return TREK.horn;
-    case 'lamp':
-      return TREK.lamps[goal.index];
-    case 'treasure':
-      return TREK.treasure;
-  }
-}
-
-function act(bot: Bot, goal: Goal): Quest {
-  const touching = touchPoints(bot.at, bot.pose);
-  const near = (p: Point, radius: number): boolean => touching.some((t) => reaches(t, p, radius));
-  switch (goal.kind) {
-    case 'pearl': {
-      const spot = TREK.pearls[goal.index];
-      if (spot.kind === 'clam' && bot.clamOpenedAt === null) {
-        if (touching.some((t) => opensClam(t, spot))) {
-          bot.clamOpenedAt = bot.clockMs;
-        }
-        return bot.quest;
-      }
-      const ready = spot.kind !== 'clam' || bot.clockMs - (bot.clamOpenedAt ?? 0) >= CLAM_RISE_MS;
-      return ready && near(pearlSpot(bot, goal.index), PEARL_RADIUS) ? findPearl(bot.quest, goal.index) : bot.quest;
-    }
-    case 'friend':
-      return near(TREK.gold, FRIEND_RADIUS) ? joinFriend(bot.quest, 'gold') : bot.quest;
-    case 'boulder':
-      return touchesRect(touching, gapRect(boulderGap), LOCK_REACH) ? pushBoulder(bot.quest) : bot.quest;
-    case 'horn':
-      return near(TREK.horn, FRIEND_RADIUS) ? blowHorn(bot.quest) : bot.quest;
-    case 'lamp':
-      return near(TREK.lamps[goal.index], FRIEND_RADIUS) ? lightLamp(bot.quest, goal.index) : bot.quest;
-    case 'treasure':
-      return near(TREK.treasure, FRIEND_RADIUS) ? reachTreasure(bot.quest) : bot.quest;
-  }
-}
-
-function play(): Bot {
-  const bot: Bot = { quest: createQuest(), at: { ...TREK.entry }, pose: { facing: 1, pitch: 0 }, clamOpenedAt: null, clockMs: 0 };
-  while (!bot.quest.finished && bot.clockMs < GIVE_UP_MS) {
-    const head = headOf(bot.at, bot.pose);
-    const [goal] = goals(bot.quest).sort((a, b) => Math.hypot(spotOf(bot, a).x - head.x, spotOf(bot, a).y - head.y) - Math.hypot(spotOf(bot, b).x - head.x, spotOf(bot, b).y - head.y));
-    const rects = wallRects(GAPS, (gap) => gapOpen(bot.quest, gap.lock));
-    const before = bot.at;
-    bot.at = swimThrough(bot.at, routeToward(bot.at, spotOf(bot, goal)), FRAME_MS, rects);
-    bot.pose = turn(bot.pose, { x: (bot.at.x - before.x) / (FRAME_MS / 1000), y: (bot.at.y - before.y) / (FRAME_MS / 1000) }, FRAME_MS);
-    bot.quest = act(bot, goal);
-    bot.clockMs += FRAME_MS;
-  }
-  return bot;
-}
+const median = (values: readonly number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  return Number.isInteger(mid) ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[Math.floor(mid)];
+};
 
 describe('a bot that only follows the hint goals', () => {
-  it('reaches the treasure, opening every passage on the way', () => {
-    const bot = play();
-    expect({ quest: bot.quest, at: bot.at }).toMatchObject({ quest: { finished: true } });
-    expect(bot.at.x).toBeGreaterThan(GAPS[3].x);
+  const combos: [Way, Way][] = [
+    ['door', 'door'],
+    ['door', 'rock'],
+    ['rock', 'door'],
+    ['rock', 'rock'],
+  ];
+
+  it.each(combos)('reaches the treasure through all twenty stages by the %s at the first fork and the %s at the second', (first, second) => {
+    const bot = playStraight(prefer([first, second]));
+    expect(bot.quest.finished).toBe(true);
+    expect(bot.at.x).toBeGreaterThan(GAPS[GAPS.length - 1].x);
+    FORKS.forEach((fork, i) => {
+      const way = [first, second][i];
+      expect(bot.quest.opened.includes(fork.rock)).toBe(way === 'rock');
+      expect((bot.quest.found[fork.door] ?? []).every(Boolean)).toBe(way === 'door');
+    });
   });
 
-  it('needs under a minute of straight swimming, so a child has room to explore within five', () => {
-    expect(play().clockMs).toBeLessThan(60_000);
+  it('asks for many separate touches on the way', () => {
+    expect(playStraight(prefer(['rock', 'rock'])).steps).toBeGreaterThanOrEqual(80);
+  });
+
+  it('brings every friend along and frees every one who sat, held or made a roof', () => {
+    const bot = playStraight();
+    expect(bot.quest.followers).toEqual(FRIENDS);
+    expect(Object.values(bot.quest.seats).flat().every((seat) => seat === null)).toBe(true);
+    expect(bot.quest.roof).toBeNull();
+  });
+});
+
+describe('a bot that dawdles like a five-year-old', () => {
+  const runs = Array.from({ length: 20 }, (_, seed) => playLikeAChild(seed + 1));
+
+  it('always finishes all twenty stages, with no fail state to get stuck in', () => {
+    expect(runs.every((bot) => bot.quest.finished)).toBe(true);
+  });
+
+  it('takes between a quarter and three quarters of an hour at the median, and longer in later stages', () => {
+    const total = median(runs.map((bot) => bot.clockMs)) / MINUTE;
+    const stageMs = (bot: (typeof runs)[number], wall: number): number => (bot.wallAtMs[wall] ?? bot.clockMs) - (wall === 0 ? 0 : bot.wallAtMs[wall - 1] ?? 0);
+    const perStage = Array.from({ length: WALL_COUNT }, (_, wall) => median(runs.map((bot) => stageMs(bot, wall))) / MINUTE);
+    const firstHalf = perStage.slice(0, 10).reduce((a, b) => a + b, 0);
+    const secondHalf = perStage.slice(10).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(12);
+    expect(total).toBeLessThan(45);
+    expect(secondHalf).toBeGreaterThan(firstHalf);
   });
 });

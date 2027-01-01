@@ -120,7 +120,7 @@ describe.each(Object.entries(SFX))('SFX.%s', (_name, spec) => {
 });
 
 it('gives every Axo Pond adventure moment its own cue', () => {
-  expect(Object.keys(AXO)).toEqual(expect.arrayContaining(['door', 'roll', 'horn', 'lamp', 'bonk']));
+  expect(Object.keys(AXO)).toEqual(expect.arrayContaining(['door', 'roll', 'horn', 'lamp', 'bonk', 'pad', 'gate', 'calm', 'block']));
 });
 
 describe.each(Object.entries(AXO))('AXO.%s', (_name, spec) => {

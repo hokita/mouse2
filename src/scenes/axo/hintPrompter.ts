@@ -18,7 +18,7 @@ export class HintPrompter {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  update(delta: number, level: HintLevel, from: Point, goal: Goal, toward: Point): void {
+  update(delta: number, level: HintLevel, from: Point, goal: Goal | null, toward: Point): void {
     if (level === 'none') {
       this.sinceNudgeMs = 0;
       return;
@@ -28,7 +28,9 @@ export class HintPrompter {
       return;
     }
     this.sinceNudgeMs = 0;
-    nudge(this.scene, goal);
+    if (goal) {
+      nudge(this.scene, goal);
+    }
     if (level === 'trail') {
       this.blowTrail(from, toward);
     }

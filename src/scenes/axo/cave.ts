@@ -1,19 +1,19 @@
 import Phaser from 'phaser';
 import { HEIGHT } from '../../gameConfig';
+import { distance } from '../../core/axo/point';
 import type { Point } from '../../core/axo/point';
-import { prefersReducedMotion } from '../../ui/motion';
-import { addTrek } from './axoArt';
 import { WORLD_DEPTH } from './pondWorld';
 
 const DARK = 0x050e1e;
-const DARK_ALPHA = 0.8;
+const DARK_ALPHA = 0.9;
 const LIGHT_KEY = 'axo-cave-light';
 const LIGHT_RADIUS = 210;
-const LAMP_PULSE_MS = 900;
+const MOVE_PX = 2;
+const SEEN_ALPHA = 1;
+const TWINKLE = { low: 0.12, high: 0.4, lapMs: 1600 } as const;
 
 export interface Cave {
-  lamps: readonly Phaser.GameObjects.Image[];
-  light(index: number): void;
+  update(light: Point, shells: readonly Phaser.GameObjects.Image[], timeMs: number): void;
 }
 
 function ensureLightBrush(scene: Phaser.Scene): void {
@@ -35,24 +35,32 @@ function ensureLightBrush(scene: Phaser.Scene): void {
   canvas.refresh();
 }
 
-export function createCave(scene: Phaser.Scene, left: number, width: number, spots: readonly Point[]): Cave {
+function shellAlpha(shell: Point, light: Point, timeMs: number): number {
+  if (distance(shell, light) < LIGHT_RADIUS * 0.75) {
+    return SEEN_ALPHA;
+  }
+  const wave = 0.5 + 0.5 * Math.sin((2 * Math.PI * timeMs) / TWINKLE.lapMs + shell.x);
+  return TWINKLE.low + (TWINKLE.high - TWINKLE.low) * wave;
+}
+
+export function createCave(scene: Phaser.Scene, left: number, width: number): Cave {
   ensureLightBrush(scene);
   const dark = scene.add.renderTexture(left, 0, width, HEIGHT).setOrigin(0, 0).setDepth(WORLD_DEPTH.dark);
-  dark.fill(DARK, DARK_ALPHA);
-  const lamps = spots.map((spot) => addTrek(scene, 'lampDim', spot.x, spot.y + 36).setOrigin(0.5, 1).setDepth(WORLD_DEPTH.lit));
-  if (!prefersReducedMotion()) {
-    for (const lamp of lamps) {
-      scene.tweens.add({ targets: lamp, alpha: 0.65, duration: LAMP_PULSE_MS, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
-  }
+  let litAt: Point | null = null;
   return {
-    lamps,
-    light(index: number): void {
-      const lamp = lamps[index];
-      scene.tweens.killTweensOf(lamp);
-      lamp.setFrame('lampLit').setAlpha(1);
-      scene.tweens.add({ targets: lamp, scale: lamp.scale * 1.2, duration: 220, yoyo: true, ease: 'Back.easeOut' });
-      dark.erase(LIGHT_KEY, spots[index].x - left - LIGHT_RADIUS, spots[index].y - LIGHT_RADIUS);
+    update(light: Point, shells: readonly Phaser.GameObjects.Image[], timeMs: number): void {
+      for (const shell of shells) {
+        if (shell.active) {
+          shell.setAlpha(shellAlpha(shell, light, timeMs));
+        }
+      }
+      if (litAt && distance(litAt, light) < MOVE_PX) {
+        return;
+      }
+      litAt = { x: light.x, y: light.y };
+      dark.clear();
+      dark.fill(DARK, DARK_ALPHA);
+      dark.erase(LIGHT_KEY, light.x - left - LIGHT_RADIUS, light.y - LIGHT_RADIUS);
     },
   };
 }

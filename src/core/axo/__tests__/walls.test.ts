@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GAPS, WALL_HALF } from '../trek';
+import { GAPS } from '../stages';
+import { WALL_COUNT, WALL_HALF } from '../trek';
 import { BODY_RADIUS, gapRect, keepOut, swimThrough, touchesRect, wallRects } from '../walls';
 import type { Rect } from '../walls';
 import type { Point } from '../point';
@@ -24,14 +25,24 @@ function swimFor(from: Point, to: Point, ms: number, rects: readonly Rect[], ste
 
 describe('wallRects', () => {
   it('builds a column above and below each gap, and fills the gap while it is shut', () => {
-    expect(shut).toHaveLength(GAPS.length * 3);
-    expect(open).toHaveLength(GAPS.length * 2);
+    expect(shut).toHaveLength(GAPS.length * 2 + WALL_COUNT);
+    expect(open).toHaveLength(GAPS.length + WALL_COUNT);
     expect(open[0]).toMatchObject({ left: GAPS[0].x - WALL_HALF, right: GAPS[0].x + WALL_HALF });
   });
 
   it('opens only the gaps it is told are open', () => {
-    const firstOpen = wallRects(GAPS, (gap) => gap.lock === 'door');
-    expect(firstOpen).toHaveLength(GAPS.length * 3 - 1);
+    const firstOpen = wallRects(GAPS, (gap) => gap.lock === 'shallows');
+    expect(firstOpen).toHaveLength(GAPS.length * 2 + WALL_COUNT - 1);
+  });
+
+  it('leaves rock between the two gaps of the fork wall, and around both', () => {
+    const fork = GAPS.filter((gap) => gap.wall === 3);
+    const columns = open.filter((rect) => rect.left === fork[0].x - WALL_HALF);
+    expect(columns.map((rect) => [rect.top, rect.bottom])).toEqual([
+      [-4000, fork[0].top],
+      [fork[0].bottom, fork[1].top],
+      [fork[1].bottom, 4000],
+    ]);
   });
 });
 

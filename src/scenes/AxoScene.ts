@@ -2,18 +2,24 @@ import Phaser from 'phaser';
 import { playMusic, playSfx } from '../audio/bus';
 import { PLAYER_LOOK } from '../core/axo/axoSprites';
 import { cameraGoal, easeCamera } from '../core/axo/camera';
+import { padUnder, touch } from '../core/axo/contact';
 import { extendTrail } from '../core/axo/follow';
 import { hintLevel } from '../core/axo/hint';
 import { headOf, spriteAngle, tailBeat, touchPoints, turn } from '../core/axo/heading';
 import type { Pose } from '../core/axo/heading';
-import { FRIEND_RADIUS, collectPearls, reaches } from '../core/axo/pickup';
 import { distance } from '../core/axo/point';
 import type { Point } from '../core/axo/point';
-import { blowHorn, createQuest, findPearl, gapOpen, goals, joinFriend, lightLamp, openGaps, progress, pushBoulder, reachTreasure } from '../core/axo/quest';
-import type { Follower, Goal, Quest } from '../core/axo/quest';
+import { goals } from '../core/axo/goals';
+import type { Goal } from '../core/axo/goals';
+import { activeCurrents, createQuest, freeFollowers, gapOpen, holds, openWalls, progress } from '../core/axo/quest';
+import type { Quest } from '../core/axo/quest';
+import { routeToward } from '../core/axo/route';
+import { restorable } from '../core/axo/save';
+import { ENTRY, GAPS, LOCKS, START, lockById, wallLocks } from '../core/axo/stages';
 import { fingerTarget } from '../core/axo/swim';
-import { AREA_WIDTH, GAPS, TREK, areaOf, routeToward } from '../core/axo/trek';
-import { LOCK_REACH, gapRect, swimThrough, touchesRect, wallRects } from '../core/axo/walls';
+import { AREA_WIDTH, areaOf } from '../core/axo/trek';
+import type { Gap } from '../core/axo/trek';
+import { swimThrough, wallRects } from '../core/axo/walls';
 import type { Rect } from '../core/axo/walls';
 import { WIDTH } from '../gameConfig';
 import { PALETTE } from '../ui/theme';
@@ -22,35 +28,35 @@ import { addAxolotl, loadAxoArt } from './axo/axoArt';
 import { createFinale } from './axo/finale';
 import type { Finale } from './axo/finale';
 import { Followers } from './axo/followers';
-import { greet } from './axo/friend';
+import { goalPoint, goalTarget } from './axo/goalTargets';
 import { HintPrompter } from './axo/hintPrompter';
-import { rollAway, sendNotes, wobble } from './axo/locks';
-import { collectPearl, findable, hintTarget, openClams, placePearls } from './axo/pearls';
+import { createMapStrip } from './axo/mapStrip';
+import type { MapStrip } from './axo/mapStrip';
+import { findables, openHidingPlaces, placePearls } from './axo/pearls';
 import { WORLD_DEPTH } from './axo/pondWorld';
-import { createProgressStrip } from './axo/progressStrip';
-import type { ProgressStrip } from './axo/progressStrip';
+import { Reactions } from './axo/reactions';
+import { restoreStage } from './axo/restore';
 import { buildStage } from './axo/trekStage';
+import { clearTrip, loadTrip, saveTrip } from './axo/tripStore';
 import type { TrekStage } from './axo/trekStage';
 
 const ACCENT = PALETTE.axolotl;
 const LEAVE_HOLD_MS = 1000;
-const PEARL_DETUNE_CENTS = 200;
 const FOLLOWER_DEPTH = WORLD_DEPTH.player - 0.5;
-const BOULDER_GAP = 1;
-const FISH_GAP = 2;
-
-type Target = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
+const THOUGHT_REACH = AREA_WIDTH / 3;
 
 export class AxoScene extends Phaser.Scene {
   private quest!: Quest;
   private stage!: TrekStage;
-  private strip!: ProgressStrip;
+  private strip!: MapStrip;
   private followers!: Followers;
+  private reactions!: Reactions;
   private swimmer!: Point;
   private pose!: Pose;
   private player!: Phaser.GameObjects.Sprite;
   private trail: Point[] = [];
-  private target: Point = { ...TREK.entry };
+  private target: Point = { ...ENTRY };
+  private savedArea = 0;
   private finger: Phaser.Input.Pointer | null = null;
   private press: Point = { x: 0, y: 0 };
   private clockMs = 0;
@@ -63,8 +69,10 @@ export class AxoScene extends Phaser.Scene {
   }
 
   init(): void {
-    this.quest = createQuest();
-    this.target = { ...TREK.entry };
+    const trip = loadTrip();
+    this.quest = trip?.quest ?? createQuest();
+    this.savedArea = trip?.area ?? 0;
+    this.target = this.entryOf(this.savedArea);
     this.trail = [];
     this.finger = null;
     this.clockMs = 0;
@@ -78,13 +86,15 @@ export class AxoScene extends Phaser.Scene {
 
   create(): void {
     this.stage = buildStage(this);
-    this.strip = createProgressStrip(this);
-    this.followers = new Followers(this);
-    this.swimmer = { ...TREK.start };
+    this.followers = new Followers(this, FOLLOWER_DEPTH);
+    this.reactions = new Reactions(this, this.stage, this.followers);
+    this.strip = createMapStrip(this, () => this.startOver());
+    this.swimmer = this.savedArea === 0 ? { ...START } : { ...this.target };
     this.pose = { facing: 1, pitch: 0 };
-    this.player = addAxolotl(this, PLAYER_LOOK, TREK.start.x, TREK.start.y).setDepth(WORLD_DEPTH.player);
+    this.player = addAxolotl(this, PLAYER_LOOK, this.swimmer.x, this.swimmer.y).setDepth(WORLD_DEPTH.player);
     this.hints = new HintPrompter(this);
-    this.cameras.main.setScroll(0, 0);
+    restoreStage(this, this.stage, this.quest, this.followers, this.swimmer);
+    this.cameras.main.setScroll(Math.max(0, this.savedArea * AREA_WIDTH), 0);
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       this.finger = pointer;
@@ -109,12 +119,13 @@ export class AxoScene extends Phaser.Scene {
       this.finale.update(this.clockMs);
       return;
     }
-    placePearls(this.stage.pearls, this.quest.pearls, this.clockMs);
+    placePearls(this.stage.pearls, this.quest.found, this.clockMs);
     this.steer();
     this.swim(delta);
     this.followCamera(delta);
     this.checkTouches();
-    this.strip.show(progress(this.quest));
+    this.showLocks(delta);
+    this.strip.show(areaOf(this.swimmer.x), progress(this.quest));
     this.prompt(delta);
   }
 
@@ -126,14 +137,25 @@ export class AxoScene extends Phaser.Scene {
     this.target = fingerTarget({ x: this.finger.x + scroll, y: this.finger.y }, { x: this.press.x + scroll, y: this.press.y });
   }
 
+  private entryOf(area: number): Point {
+    return area === 0 ? { ...ENTRY } : { x: area * AREA_WIDTH + ENTRY.x, y: ENTRY.y };
+  }
+
+  private startOver(): void {
+    clearTrip();
+    this.scene.restart();
+  }
+
+  private isOpen = (gap: Gap): boolean => (lockById(gap.lock).kind === 'pads' ? holds(this.quest, gap.lock, padUnder(this.swimmer)) : gapOpen(this.quest, gap.lock));
+
   private walls(): Rect[] {
-    return wallRects(GAPS, (gap) => gapOpen(this.quest, gap.lock));
+    return wallRects(GAPS, this.isOpen);
   }
 
   private swim(delta: number): void {
     const before = this.swimmer;
     const walls = this.walls();
-    this.swimmer = swimThrough(before, this.target, delta, walls);
+    this.swimmer = swimThrough(before, this.target, delta, walls, activeCurrents(this.quest));
     const seconds = Math.max(delta, 1) / 1000;
     const velocity = { x: (this.swimmer.x - before.x) / seconds, y: (this.swimmer.y - before.y) / seconds };
     this.pose = turn(this.pose, velocity, delta);
@@ -145,146 +167,92 @@ export class AxoScene extends Phaser.Scene {
 
   private followCamera(delta: number): void {
     const camera = this.cameras.main;
-    const reach = AREA_WIDTH * (openGaps(this.quest) + 1);
+    const reach = AREA_WIDTH * (openWalls(this.quest) + 1);
     camera.setScroll(easeCamera(camera.scrollX, cameraGoal(this.swimmer.x, reach, WIDTH), delta), 0);
   }
 
-  private head(): Point {
-    return headOf(this.swimmer, this.pose);
-  }
-
-  private progressed(next: Quest): void {
-    this.quest = next;
-    this.idleMs = 0;
-  }
-
-  private near(target: Point, radius: number): boolean {
-    return touchPoints(this.swimmer, this.pose).some((point) => reaches(point, target, radius));
-  }
-
-  private touchesGap(index: number): boolean {
-    return touchesRect(touchPoints(this.swimmer, this.pose), gapRect(GAPS[index]), LOCK_REACH);
-  }
-
   private checkTouches(): void {
-    this.checkPearls();
-    this.checkFriend('gold', this.stage.gold);
-    this.checkBoulder();
-    this.checkFish();
-    this.checkLamps();
-    this.checkFriend('sky', this.stage.sky);
-    this.checkTreasure();
-  }
-
-  private checkPearls(): void {
-    if (gapOpen(this.quest, 'door')) {
-      return;
-    }
     const touching = touchPoints(this.swimmer, this.pose);
-    if (openClams(this, this.stage.pearls, touching, this.clockMs) > 0) {
+    if (openHidingPlaces(this, this.stage.pearls, touching, this.clockMs) > 0) {
       this.idleMs = 0;
       playSfx(this, 'clam');
     }
-    const found = collectPearls(findable(this.stage.pearls, this.quest.pearls, this.clockMs), touching);
-    for (const index of found) {
-      const slot = this.quest.pearls.filter(Boolean).length;
-      this.progressed(findPearl(this.quest, index));
-      playSfx(this, 'pearl', { detune: slot * PEARL_DETUNE_CENTS });
-      const opens = gapOpen(this.quest, 'door');
-      collectPearl(this, this.stage.pearls[index], this.stage.door.socket(slot), () => {
-        this.stage.door.fill(slot);
-        if (opens) {
-          playSfx(this, 'door');
-          this.stage.door.open();
+    const before = this.quest;
+    const { quest, happened } = touch(before, { body: this.swimmer, touching, finds: findables(this.stage.pearls, before.found, this.clockMs) });
+    this.quest = quest;
+    if (happened.some((h) => h.kind !== 'bump')) {
+      this.idleMs = 0;
+    }
+    happened.forEach((happening) => this.reactions.play(happening, before, quest));
+    if (happened.some((h) => h.kind === 'treasure')) {
+      this.celebrate();
+      return;
+    }
+    this.keepProgress();
+  }
+
+  private keepProgress(): void {
+    const area = areaOf(this.swimmer.x);
+    if (area > this.savedArea && area <= openWalls(this.quest) && restorable(this.quest)) {
+      this.savedArea = area;
+      saveTrip(this.quest, area);
+    }
+  }
+
+  private showLocks(delta: number): void {
+    const { stage, quest } = this;
+    const area = areaOf(this.swimmer.x);
+    const axoPad = padUnder(this.swimmer);
+    const present = freeFollowers(quest);
+    for (const lock of LOCKS) {
+      const here = lock.gap.wall === area;
+      if (lock.kind === 'pads') {
+        const passed = quest.opened.includes(lock.id);
+        const held = lock.pads.map((_, index) => passed || quest.seats[lock.id]?.[index] !== null || (axoPad?.lock === lock.id && axoPad.index === index));
+        stage.kelpGates[lock.id]?.hold(held);
+        held.forEach((on, index) => stage.pads.light(lock.id, index, !passed && on));
+        const thought = stage.padThoughts[lock.id];
+        if (here && !passed && !holds(quest, lock.id, null)) {
+          thought?.show();
+        } else {
+          thought?.hide();
         }
-      });
-    }
-  }
-
-  private checkFriend(look: Follower, sprite: Phaser.GameObjects.Sprite): void {
-    if (this.quest.followers.includes(look) || !this.near(sprite, FRIEND_RADIUS)) {
-      return;
-    }
-    this.progressed(joinFriend(this.quest, look));
-    playSfx(this, 'friend');
-    greet(this, sprite, () => this.followers.join(sprite, FOLLOWER_DEPTH));
-  }
-
-  private checkBoulder(): void {
-    if (this.quest.boulderMoved) {
-      return;
-    }
-    const { boulder, boulderThought } = this.stage;
-    const hasFriend = this.quest.followers.includes('gold');
-    if (!hasFriend && areaOf(this.swimmer.x) === BOULDER_GAP) {
-      boulderThought.show();
-    }
-    if (!this.touchesGap(BOULDER_GAP)) {
-      return;
-    }
-    if (!hasFriend) {
-      if (wobble(this, boulder)) {
-        playSfx(this, 'bonk');
-        boulderThought.pulse();
       }
-      return;
-    }
-    this.progressed(pushBoulder(this.quest));
-    boulderThought.hide();
-    playSfx(this, 'roll');
-    rollAway(this, boulder);
-  }
-
-  private checkFish(): void {
-    if (this.quest.fishAwake || openGaps(this.quest) < FISH_GAP) {
-      return;
-    }
-    const { fish, fishThought, horn } = this.stage;
-    if (areaOf(this.swimmer.x) === FISH_GAP) {
-      fishThought.show();
-    }
-    if (this.touchesGap(FISH_GAP) && wobble(this, fish.sprite)) {
-      playSfx(this, 'bonk');
-      fishThought.pulse();
-    }
-    if (!this.near(TREK.horn, FRIEND_RADIUS)) {
-      return;
-    }
-    this.progressed(blowHorn(this.quest));
-    playSfx(this, 'horn');
-    fishThought.hide();
-    this.tweens.add({ targets: horn, angle: -20, duration: 200, yoyo: true, repeat: 1 });
-    sendNotes(this, TREK.horn, TREK.fish, () => fish.wake(TREK.fishParty));
-  }
-
-  private checkLamps(): void {
-    this.quest.lamps.forEach((lit, index) => {
-      if (lit || openGaps(this.quest) <= FISH_GAP || !this.near(TREK.lamps[index], FRIEND_RADIUS)) {
-        return;
+      if (lock.kind === 'push') {
+        const stone = stage.stones[lock.id];
+        const waiting = !quest.opened.includes(lock.id) && !wallLocks(lock.gap.wall).some((other) => gapOpen(quest, other.id));
+        if (waiting && here && this.swimmer.y > lock.gap.top - THOUGHT_REACH) {
+          stone.thought.show();
+          stone.thought.light(present);
+        } else {
+          stone.thought.hide();
+        }
       }
-      this.progressed(lightLamp(this.quest, index));
-      playSfx(this, 'lamp');
-      this.stage.cave.light(index);
-      this.stage.caveDoor.fill(index);
-      if (gapOpen(this.quest, 'caveDoor')) {
-        playSfx(this, 'door');
-        this.stage.caveDoor.open();
+    }
+    const fish = stage.fish;
+    if (fish && !quest.opened.includes(fish.lock) && area === lockById(fish.lock).gap.wall && openWalls(quest) >= area) {
+      fish.thought.show();
+    }
+    const light = this.followers.spriteOf('moon') ?? stage.friends.moon;
+    const view = this.cameras.main.worldView;
+    for (const { area: caveArea, cave, shells } of stage.caves) {
+      const left = caveArea * AREA_WIDTH;
+      if (left < view.right && left + AREA_WIDTH > view.left) {
+        cave.update(light, shells, this.clockMs);
       }
-    });
+    }
+    stage.streaks.update(delta, activeCurrents(quest));
   }
 
-  private checkTreasure(): void {
-    if (openGaps(this.quest) < GAPS.length || !this.near(TREK.treasure, FRIEND_RADIUS)) {
-      return;
-    }
-    this.progressed(reachTreasure(this.quest));
+  private celebrate(): void {
     this.hints.clear();
-    this.strip.show(progress(this.quest));
-    for (const sprite of [this.player, this.stage.mint, ...this.followers.sprites]) {
+    this.strip.show(areaOf(this.swimmer.x), progress(this.quest));
+    for (const sprite of [this.player, ...this.followers.sprites]) {
       this.tweens.add({ targets: sprite, alpha: 0, duration: 400 });
     }
     this.tweens.add({ targets: this.stage.treasure, scale: this.stage.treasure.scale * 1.12, duration: 300, yoyo: true, repeat: 2 });
     playSfx(this, 'hooray');
+    clearTrip();
     this.finale = createFinale(
       this,
       () => this.scene.restart(),
@@ -294,34 +262,14 @@ export class AxoScene extends Phaser.Scene {
 
   private prompt(delta: number): void {
     this.idleMs += delta;
-    const goal = this.nearestGoal();
-    if (goal) {
-      const head = this.head();
-      this.hints.update(delta, hintLevel(this.idleMs), head, goal, routeToward(head, goal));
+    const head = headOf(this.swimmer, this.pose);
+    const nearest = goals(this.quest)
+      .map((goal) => ({ goal, at: goalPoint(this.stage, goal) }))
+      .reduce<{ goal: Goal; at: Point } | null>((best, next) => (best === null || distance(head, next.at) < distance(head, best.at) ? next : best), null);
+    if (!nearest) {
+      return;
     }
-  }
-
-  private goalTarget(goal: Goal): Target {
-    const { stage } = this;
-    switch (goal.kind) {
-      case 'pearl':
-        return hintTarget(stage.pearls[goal.index], this.clockMs);
-      case 'friend':
-        return stage.gold;
-      case 'boulder':
-        return stage.boulder;
-      case 'horn':
-        return stage.horn;
-      case 'lamp':
-        return stage.cave.lamps[goal.index];
-      case 'treasure':
-        return stage.treasure;
-    }
-  }
-
-  private nearestGoal(): Target | null {
-    const head = this.head();
-    const targets = goals(this.quest).map((goal) => this.goalTarget(goal));
-    return targets.reduce<Target | null>((best, target) => (best === null || distance(head, target) < distance(head, best) ? target : best), null);
+    const toward = routeToward(head, nearest.at, this.isOpen, activeCurrents(this.quest), this.walls());
+    this.hints.update(delta, hintLevel(this.idleMs), head, goalTarget(this.stage, nearest.goal, this.clockMs), toward);
   }
 }

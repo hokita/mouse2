@@ -1,6 +1,8 @@
+import { driftAt } from './currents';
+import type { Current } from './currents';
 import { distance } from './point';
 import type { Point } from './point';
-import { swimToward } from './swim';
+import { clampToPond, swimToward } from './swim';
 import { WALL_HALF } from './trek';
 import type { Gap } from './trek';
 
@@ -20,15 +22,18 @@ export function gapRect(gap: Gap): Rect {
   return { left: gap.x - WALL_HALF, right: gap.x + WALL_HALF, top: gap.top, bottom: gap.bottom };
 }
 
+function columnsOf(x: number, gaps: readonly Gap[]): Rect[] {
+  const sides = { left: x - WALL_HALF, right: x + WALL_HALF };
+  const stops = [...gaps].sort((a, b) => a.top - b.top);
+  const tops = [-WALL_REACH, ...stops.map((gap) => gap.bottom)];
+  const bottoms = [...stops.map((gap) => gap.top), WALL_REACH];
+  return tops.map((top, index) => ({ ...sides, top, bottom: bottoms[index] }));
+}
+
 export function wallRects(gaps: readonly Gap[], isOpen: (gap: Gap) => boolean): Rect[] {
-  return gaps.flatMap((gap) => {
-    const sides = { left: gap.x - WALL_HALF, right: gap.x + WALL_HALF };
-    const columns = [
-      { ...sides, top: -WALL_REACH, bottom: gap.top },
-      { ...sides, top: gap.bottom, bottom: WALL_REACH },
-    ];
-    return isOpen(gap) ? columns : [...columns, gapRect(gap)];
-  });
+  const walls = [...new Set(gaps.map((gap) => gap.x))];
+  const columns = walls.flatMap((x) => columnsOf(x, gaps.filter((gap) => gap.x === x)));
+  return [...columns, ...gaps.filter((gap) => !isOpen(gap)).map(gapRect)];
 }
 
 function nearestOn(rect: Rect, p: Point): Point {
@@ -57,10 +62,19 @@ export function keepOut(p: Point, radius: number, rects: readonly Rect[]): Point
   return rects.reduce((at, rect) => pushOut(at, radius, rect), p);
 }
 
-export function swimThrough(from: Point, target: Point, dtMs: number, rects: readonly Rect[]): Point {
+function drift(at: Point, currents: readonly Current[], stepMs: number): Point {
+  const push = driftAt(at, currents);
+  if (push.x === 0 && push.y === 0) {
+    return at;
+  }
+  return clampToPond({ x: at.x + (push.x * stepMs) / 1000, y: at.y + (push.y * stepMs) / 1000 });
+}
+
+export function swimThrough(from: Point, target: Point, dtMs: number, rects: readonly Rect[], currents: readonly Current[] = []): Point {
   let at = from;
   for (let left = dtMs; left > 0; left -= SUB_STEP_MS) {
-    at = keepOut(swimToward(at, target, Math.min(SUB_STEP_MS, left)), BODY_RADIUS, rects);
+    const stepMs = Math.min(SUB_STEP_MS, left);
+    at = keepOut(drift(swimToward(at, target, stepMs), currents, stepMs), BODY_RADIUS, rects);
   }
   return at;
 }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { AxoLook } from '../../core/axo/axoSprites';
 import { spriteAngle, tailBeat, turn } from '../../core/axo/heading';
 import type { Pose } from '../../core/axo/heading';
 import { spotBehind } from '../../core/axo/follow';
@@ -7,26 +8,72 @@ import { swimThrough } from '../../core/axo/walls';
 import type { Rect } from '../../core/axo/walls';
 
 const FOLLOWER_SCALE = 0.42;
+const HOP_MS = 520;
 
 interface Follower {
+  look: AxoLook;
   sprite: Phaser.GameObjects.Sprite;
   pose: Pose;
 }
 
 export class Followers {
   private readonly line: Follower[] = [];
+  private readonly away = new Map<AxoLook, Follower>();
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly depth: number) {}
 
   get sprites(): Phaser.GameObjects.Sprite[] {
-    return this.line.map((follower) => follower.sprite);
+    return [...this.line, ...this.away.values()].map((follower) => follower.sprite);
   }
 
-  join(sprite: Phaser.GameObjects.Sprite, depth: number): void {
+  spriteOf(look: AxoLook): Phaser.GameObjects.Sprite | undefined {
+    return (this.line.find((f) => f.look === look) ?? this.away.get(look))?.sprite;
+  }
+
+  join(look: AxoLook, sprite: Phaser.GameObjects.Sprite): void {
     this.scene.tweens.killTweensOf(sprite);
-    sprite.setDepth(depth);
+    sprite.setDepth(this.depth);
     this.scene.tweens.add({ targets: sprite, scale: FOLLOWER_SCALE, duration: 300 });
-    this.line.push({ sprite, pose: { facing: sprite.flipX ? -1 : 1, pitch: 0 } });
+    this.line.push({ look, sprite, pose: { facing: sprite.flipX ? -1 : 1, pitch: 0 } });
+  }
+
+  sendTo(look: AxoLook, spot: Point, facing: 1 | -1 = 1): void {
+    const index = this.line.findIndex((f) => f.look === look);
+    if (index === -1) {
+      return;
+    }
+    const [follower] = this.line.splice(index, 1);
+    this.away.set(look, follower);
+    const { sprite } = follower;
+    this.scene.tweens.add({
+      targets: sprite,
+      x: spot.x,
+      y: spot.y,
+      angle: 0,
+      duration: HOP_MS,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        sprite.setFlipX(facing < 0);
+        sprite.anims.timeScale = 0.5;
+      },
+    });
+  }
+
+  callBack(look: AxoLook, via: Point | null = null): void {
+    const follower = this.away.get(look);
+    if (!follower) {
+      return;
+    }
+    this.away.delete(look);
+    this.scene.tweens.killTweensOf(follower.sprite);
+    const rejoin = (): void => {
+      this.line.push(follower);
+    };
+    if (!via) {
+      rejoin();
+      return;
+    }
+    this.scene.tweens.add({ targets: follower.sprite, x: via.x, y: via.y, duration: HOP_MS, ease: 'Sine.easeInOut', onComplete: rejoin });
   }
 
   update(trail: readonly Point[], delta: number, walls: readonly Rect[]): void {
