@@ -18,7 +18,7 @@ export class HintPrompter {
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  update(delta: number, level: HintLevel, from: Point, goal: Goal): void {
+  update(delta: number, level: HintLevel, from: Point, goal: Goal, toward: Point): void {
     if (level === 'none') {
       this.sinceNudgeMs = 0;
       return;
@@ -30,7 +30,7 @@ export class HintPrompter {
     this.sinceNudgeMs = 0;
     nudge(this.scene, goal);
     if (level === 'trail') {
-      this.blowTrail(from, goal);
+      this.blowTrail(from, toward);
     }
   }
 
@@ -40,7 +40,7 @@ export class HintPrompter {
     this.sinceNudgeMs = 0;
   }
 
-  private blowTrail(from: Point, goal: Goal): void {
+  private blowTrail(from: Point, goal: Point): void {
     for (let i = 1; i <= TRAIL_BUBBLES; i += 1) {
       const t = i / (TRAIL_BUBBLES + 1);
       const bubble = addProp(this.scene, 'bubble', from.x + (goal.x - from.x) * t, from.y + (goal.y - from.y) * t)

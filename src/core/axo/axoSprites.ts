@@ -11,3 +11,7 @@ export function swimFrames(look: AxoLook): string[] {
 export function allAxoFrames(): string[] {
   return AXO_LOOKS.flatMap(swimFrames);
 }
+
+export const TREK_ATLAS = 'axo-trek';
+export const TREK_FRAMES = ['wall', 'door', 'boulder', 'fishSleep', 'fishAwake', 'conch', 'lampDim', 'lampLit', 'treasure'] as const;
+export type TrekFrame = (typeof TREK_FRAMES)[number];

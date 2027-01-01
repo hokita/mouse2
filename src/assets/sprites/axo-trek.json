@@ -1,0 +1,193 @@
+{
+ "frames": {
+  "wall": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 700
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 700
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 700
+   }
+  },
+  "door": {
+   "frame": {
+    "x": 302,
+    "y": 0,
+    "w": 260,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 150
+   }
+  },
+  "boulder": {
+   "frame": {
+    "x": 564,
+    "y": 0,
+    "w": 300,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 300
+   }
+  },
+  "fishSleep": {
+   "frame": {
+    "x": 866,
+    "y": 0,
+    "w": 320,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 250
+   }
+  },
+  "fishAwake": {
+   "frame": {
+    "x": 1188,
+    "y": 0,
+    "w": 320,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 250
+   }
+  },
+  "conch": {
+   "frame": {
+    "x": 1510,
+    "y": 0,
+    "w": 170,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 150
+   }
+  },
+  "lampDim": {
+   "frame": {
+    "x": 1682,
+    "y": 0,
+    "w": 130,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 150
+   }
+  },
+  "lampLit": {
+   "frame": {
+    "x": 1814,
+    "y": 0,
+    "w": 130,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 130,
+    "h": 150
+   }
+  },
+  "treasure": {
+   "frame": {
+    "x": 0,
+    "y": 702,
+    "w": 380,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 380,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 380,
+    "h": 300
+   }
+  }
+ },
+ "meta": {
+  "image": "axo-trek.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1944,
+   "h": 1002
+  },
+  "scale": "1"
+ }
+}

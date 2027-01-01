@@ -38,7 +38,7 @@ function drawIcon(g: Phaser.GameObjects.Graphics, icon: Icon): void {
 }
 
 function roundButton(scene: Phaser.Scene, x: number, icon: Icon, onTap: () => void): void {
-  const button = scene.add.container(x, BUTTON_Y).setDepth(DEPTH.hud);
+  const button = scene.add.container(x, BUTTON_Y).setDepth(DEPTH.hud).setScrollFactor(0);
   const disc = scene.add.graphics();
   disc.fillStyle(PALETTE.axolotl, 1);
   disc.fillCircle(0, 0, BUTTON_RADIUS);
@@ -53,8 +53,8 @@ function roundButton(scene: Phaser.Scene, x: number, icon: Icon, onTap: () => vo
 }
 
 export function createFinale(scene: Phaser.Scene, onReplay: () => void, onHome: () => void): Finale {
-  const swimmers = AXO_LOOKS.map((look) => addAxolotl(scene, look, CENTRE.x, CENTRE.y).setDepth(DEPTH.world + 2));
-  scene.add.text(WIDTH / 2, CHEER_Y, 'やったね!', displayStyle(52, PALETTE.skyTop)).setOrigin(0.5).setDepth(DEPTH.hud);
+  const swimmers = AXO_LOOKS.map((look) => addAxolotl(scene, look, CENTRE.x, CENTRE.y).setDepth(DEPTH.hud - 1).setScrollFactor(0));
+  scene.add.text(WIDTH / 2, CHEER_Y, 'やったね!', displayStyle(52, PALETTE.skyTop)).setOrigin(0.5).setDepth(DEPTH.hud).setScrollFactor(0);
   roundButton(scene, WIDTH / 2 - BUTTON_SPREAD, 'replay', onReplay);
   roundButton(scene, WIDTH / 2 + BUTTON_SPREAD, 'home', onHome);
 
@@ -64,7 +64,7 @@ export function createFinale(scene: Phaser.Scene, onReplay: () => void, onHome: 
         const angle = (2 * Math.PI * timeMs) / LAP_MS + (index * 2 * Math.PI) / swimmers.length;
         const depthScale = 0.85 + 0.15 * Math.sin(angle);
         sprite.setPosition(CENTRE.x + RADII.x * Math.cos(angle), CENTRE.y + RADII.y * Math.sin(angle));
-        sprite.setScale(depthScale / ART_DETAIL).setFlipX(Math.sin(angle) > 0).setDepth(DEPTH.world + 2 + Math.sin(angle));
+        sprite.setScale(depthScale / ART_DETAIL).setFlipX(Math.sin(angle) > 0).setDepth(DEPTH.hud - 1 + Math.sin(angle) / 2);
       });
     },
   };

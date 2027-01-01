@@ -46,4 +46,48 @@ export const AXO = {
       tone(ctx, dest, { type: 'triangle', freq: noteToFreq('C4'), start: 0.48, duration: 0.8, gain: 0.2, attack: 0.1 });
     },
   },
+
+  door: {
+    durationSec: 1.05,
+    volume: 0.32,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('C4'), endFreq: noteToFreq('G4'), start: 0, duration: 0.5, gain: 0.3, attack: 0.3 });
+      ['E5', 'G5', 'C6'].forEach((note, index) => bell(ctx, dest, note, 0.3 + index * 0.1, 0.22));
+    },
+  },
+
+  roll: {
+    durationSec: 0.9,
+    volume: 0.34,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'sine', freq: noteToFreq('G2'), endFreq: noteToFreq('C2'), start: 0, duration: 0.7, gain: 0.5, attack: 0.15 });
+      bell(ctx, dest, 'G5', 0.35, 0.18);
+    },
+  },
+
+  horn: {
+    durationSec: 0.95,
+    volume: 0.32,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('D4'), start: 0, duration: 0.3, gain: 0.34, attack: 0.25 });
+      tone(ctx, dest, { type: 'triangle', freq: noteToFreq('A4'), start: 0.32, duration: 0.55, gain: 0.34, attack: 0.2 });
+    },
+  },
+
+  lamp: {
+    durationSec: 0.72,
+    volume: 0.3,
+    render(ctx, dest) {
+      bell(ctx, dest, 'A5', 0, 0.3);
+      bell(ctx, dest, 'E6', 0.12, 0.2);
+    },
+  },
+
+  bonk: {
+    durationSec: 0.32,
+    volume: 0.28,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'sine', freq: noteToFreq('E3'), endFreq: noteToFreq('C3'), start: 0, duration: 0.25, gain: 0.4, attack: 0.05 });
+    },
+  },
 } satisfies Record<string, SfxSpec>;

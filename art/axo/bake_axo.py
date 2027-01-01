@@ -15,6 +15,7 @@ from sprites.centre import fit_centre, mesh_points
 
 import axo_model
 import pond_model
+from bake_light import SUN, WATER_DEEP, WATER_HAZE, WATER_SKY, daylight
 
 AXO_FRAME = (300, 200)
 AXO_YAW = -25.0
@@ -26,21 +27,6 @@ ICON_FRAME = "pink-1"
 PROP_PITCH = 18.0
 BACKDROP = (860, 1864)
 BACKDROP_QUALITY = 78
-
-WATER_DEEP = 0x1E7FA6
-WATER_HAZE = 0x6FD0E2
-WATER_SKY = 0xD3F6FF
-SUN = 0xFFF6DF
-RIM = 0x9EEBFF
-BOUNCE = 0xF2DDA0
-
-
-def daylight():
-    stage.gradient_world(BOUNCE, WATER_HAZE, WATER_SKY, 0.9)
-    stage.sun("Sun", (28, 0, -24), SUN, 3.4, angle_deg=10)
-    stage.sun("Rim", (-58, 0, 150), RIM, 2.2)
-    stage.sun("Bounce", (160, 0, 10), BOUNCE, 0.6, specular=0.2)
-
 
 def swim_phase(pose):
     return 2 * math.pi * pose / SWIM_POSES

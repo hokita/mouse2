@@ -4,8 +4,10 @@ import axoSheetUrl from '../../assets/sprites/axo.webp';
 import propsAtlasUrl from '../../assets/sprites/axo-props.json?url';
 import propsSheetUrl from '../../assets/sprites/axo-props.webp';
 import pondUrl from '../../assets/sprites/axo-pond.webp';
-import { AXO_ATLAS, swimFrames } from '../../core/axo/axoSprites';
-import type { AxoLook } from '../../core/axo/axoSprites';
+import trekAtlasUrl from '../../assets/sprites/axo-trek.json?url';
+import trekSheetUrl from '../../assets/sprites/axo-trek.webp';
+import { AXO_ATLAS, TREK_ATLAS, swimFrames } from '../../core/axo/axoSprites';
+import type { AxoLook, TrekFrame } from '../../core/axo/axoSprites';
 
 export const PROPS_ATLAS = 'axo-props';
 export const POND_IMAGE = 'axo-pond';
@@ -18,6 +20,7 @@ export function loadAxoArt(scene: Phaser.Scene): void {
   scene.load.atlas(AXO_ATLAS, axoSheetUrl, axoAtlasUrl);
   scene.load.atlas(PROPS_ATLAS, propsSheetUrl, propsAtlasUrl);
   scene.load.image(POND_IMAGE, pondUrl);
+  scene.load.atlas(TREK_ATLAS, trekSheetUrl, trekAtlasUrl);
 }
 
 export function swimAnimation(scene: Phaser.Scene, look: AxoLook): string {
@@ -42,4 +45,8 @@ export function addAxolotl(scene: Phaser.Scene, look: AxoLook, x: number, y: num
 
 export function addProp(scene: Phaser.Scene, frame: PropFrame, x: number, y: number): Phaser.GameObjects.Image {
   return scene.add.image(x, y, PROPS_ATLAS, frame).setScale(1 / ART_DETAIL);
+}
+
+export function addTrek(scene: Phaser.Scene, frame: TrekFrame, x: number, y: number): Phaser.GameObjects.Image {
+  return scene.add.image(x, y, TREK_ATLAS, frame).setScale(1 / ART_DETAIL);
 }

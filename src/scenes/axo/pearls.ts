@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { clamPearlAt, clamPearlOut, opensClam } from '../../core/axo/clam';
 import type { Point } from '../../core/axo/point';
-import { SAND_TOP, pearlAt } from '../../core/axo/scenes';
-import type { PearlSpot } from '../../core/axo/scenes';
+import { SAND_TOP, pearlAt } from '../../core/axo/trek';
+import type { PearlSpot } from '../../core/axo/trek';
 import type { FindablePearl } from '../../core/axo/pickup';
 import { prefersReducedMotion } from '../../ui/motion';
 import { ART_DETAIL, addProp } from './axoArt';
@@ -14,6 +14,7 @@ const CLAM_BREATH_MS = 1100;
 const CLAM_POP_MS = 220;
 const FLY_MS = 520;
 const NUDGE_PX = 14;
+const SOCKET_PEARL_SCALE = 0.28;
 
 export interface PearlView {
   spot: PearlSpot;
@@ -111,7 +112,7 @@ export function collectPearl(scene: Phaser.Scene, view: PearlView, to: Point, on
     targets: view.pearl,
     x: to.x,
     y: to.y,
-    scale: 0.6 / ART_DETAIL,
+    scale: SOCKET_PEARL_SCALE,
     duration: FLY_MS,
     ease: 'Cubic.easeInOut',
     onComplete: () => {

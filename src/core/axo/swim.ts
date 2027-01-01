@@ -1,7 +1,9 @@
 import { distance } from './point';
 import type { Point } from './point';
+import { WORLD_WIDTH } from './trek';
 
-export const POND = { left: 44, right: 386, top: 190, bottom: 830 } as const;
+const POND_EDGE = 44;
+export const POND = { left: POND_EDGE, right: WORLD_WIDTH - POND_EDGE, top: 190, bottom: 830 } as const;
 export const SWIM_SPEED = 720;
 export const FINGER_LIFT = 56;
 const LIFT_PER_DRAG_PX = 0.5;

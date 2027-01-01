@@ -1,25 +1,42 @@
 import Phaser from 'phaser';
-import { WIDTH, HEIGHT } from '../../gameConfig';
-import type { Decor } from '../../core/axo/scenes';
+import { HEIGHT } from '../../gameConfig';
+import { AREA_COUNT, AREA_WIDTH } from '../../core/axo/trek';
+import type { Decor, Gap } from '../../core/axo/trek';
 import { prefersReducedMotion } from '../../ui/motion';
 import { DEPTH } from '../../ui/widgets';
-import { POND_IMAGE, addProp } from './axoArt';
+import { POND_IMAGE, addProp, addTrek } from './axoArt';
 
 const BUBBLE_EVERY_MS = 1400;
 const BUBBLE_RISE_MS = { min: 5000, max: 7500 };
 const BUBBLE_SCALE = { min: 0.1, max: 0.22 };
 const BUBBLE_TOP = 150;
+const CAVE_AREA = 3;
+const CAVE_TINT = 0x6f7f96;
+const WALL_STEP = 330;
 
 export const WORLD_DEPTH = {
   decor: DEPTH.world - 2,
   friend: DEPTH.world - 1,
   stone: DEPTH.world,
   pearls: DEPTH.world + 1,
-  player: DEPTH.world + 2,
+  locks: DEPTH.world + 1.5,
+  walls: DEPTH.world + 2,
+  dark: DEPTH.world + 3,
+  lit: DEPTH.world + 4,
+  player: DEPTH.world + 6,
 } as const;
 
 export function createPondBackdrop(scene: Phaser.Scene): void {
-  scene.add.image(WIDTH / 2, HEIGHT / 2, POND_IMAGE).setDisplaySize(WIDTH, HEIGHT).setDepth(DEPTH.backdrop);
+  for (let area = 0; area < AREA_COUNT; area += 1) {
+    const tile = scene.add
+      .image(area * AREA_WIDTH + AREA_WIDTH / 2, HEIGHT / 2, POND_IMAGE)
+      .setDisplaySize(AREA_WIDTH, HEIGHT)
+      .setFlipX(area % 2 === 1)
+      .setDepth(DEPTH.backdrop);
+    if (area === CAVE_AREA) {
+      tile.setTint(CAVE_TINT);
+    }
+  }
   if (prefersReducedMotion()) {
     return;
   }
@@ -27,7 +44,8 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
 }
 
 function riseBubble(scene: Phaser.Scene): void {
-  const x = Phaser.Math.Between(20, WIDTH - 20);
+  const view = scene.cameras.main.worldView;
+  const x = Phaser.Math.Between(view.left + 20, view.right - 20);
   const bubble = addProp(scene, 'bubble', x, HEIGHT + 20)
     .setScale(Phaser.Math.FloatBetween(BUBBLE_SCALE.min, BUBBLE_SCALE.max))
     .setAlpha(0.8)
@@ -49,5 +67,16 @@ export function placeDecor(scene: Phaser.Scene, decor: readonly Decor[]): void {
       .setOrigin(0.5, 1)
       .setFlipX(item.flip)
       .setDepth(item.kind === 'stone' ? WORLD_DEPTH.stone : WORLD_DEPTH.decor);
+  }
+}
+
+export function placeWalls(scene: Phaser.Scene, gaps: readonly Gap[]): void {
+  for (const gap of gaps) {
+    for (let top = gap.bottom; top < HEIGHT; top += WALL_STEP) {
+      addTrek(scene, 'wall', gap.x, top).setOrigin(0.5, 0).setFlipX(top !== gap.bottom).setDepth(WORLD_DEPTH.walls);
+    }
+    for (let bottom = gap.top; bottom > 0; bottom -= WALL_STEP) {
+      addTrek(scene, 'wall', gap.x, bottom).setOrigin(0.5, 1).setFlipY(true).setFlipX(bottom !== gap.top).setDepth(WORLD_DEPTH.walls);
+    }
   }
 }

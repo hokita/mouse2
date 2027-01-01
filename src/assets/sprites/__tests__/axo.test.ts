@@ -1,13 +1,14 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { atlasProblems, parseAtlas } from '../../../core/atlas';
-import { allAxoFrames } from '../../../core/axo/axoSprites';
+import { TREK_FRAMES, allAxoFrames } from '../../../core/axo/axoSprites';
 import { summarizeGlb } from '../../../core/glb';
 
 const PROP_FRAMES = ['pearl', 'bubble', 'shell', 'clam', 'stone', 'weed', 'weedTall'];
 const SHEETS = {
   axo: { frames: allAxoFrames(), bytes: 350 * 1024, side: 2048 },
   'axo-props': { frames: PROP_FRAMES, bytes: 120 * 1024, side: 1024 },
+  'axo-trek': { frames: TREK_FRAMES, bytes: 200 * 1024, side: 2048 },
 } as const;
 const BACKDROP_BYTES = 160 * 1024;
 const MODELS = {
@@ -19,6 +20,13 @@ const MODELS = {
   stone: { triangles: 2000, bytes: 48 * 1024 },
   weed: { triangles: 1500, bytes: 48 * 1024 },
   weedTall: { triangles: 1500, bytes: 48 * 1024 },
+  wall: { triangles: 12000, bytes: 320 * 1024 },
+  door: { triangles: 2500, bytes: 64 * 1024 },
+  boulder: { triangles: 6000, bytes: 160 * 1024 },
+  fishAwake: { triangles: 4000, bytes: 96 * 1024 },
+  conch: { triangles: 2500, bytes: 64 * 1024 },
+  lampLit: { triangles: 2500, bytes: 64 * 1024 },
+  treasure: { triangles: 8000, bytes: 200 * 1024 },
 } as const;
 
 describe.each(Object.keys(SHEETS) as (keyof typeof SHEETS)[])('%s sprite sheet', (name) => {
