@@ -7,6 +7,8 @@ import type { Followers } from './followers';
 import { removeFound } from './pearls';
 import type { TrekStage } from './trekStage';
 
+const BESIDE_STEP = 18;
+
 export function restoreStage(scene: Phaser.Scene, stage: TrekStage, quest: Quest, followers: Followers, axo: Point): void {
   for (const lock of LOCKS) {
     if (hasFinds(lock)) {
@@ -54,7 +56,7 @@ export function restoreStage(scene: Phaser.Scene, stage: TrekStage, quest: Quest
   quest.followers.forEach((look, index) => {
     const sprite = stage.friends[look];
     scene.tweens.killTweensOf(sprite);
-    sprite.setPosition(axo.x - (index + 1) * 40, axo.y);
+    sprite.setPosition(axo.x + (index + 1) * BESIDE_STEP, axo.y + (index % 2 === 0 ? -BESIDE_STEP : BESIDE_STEP));
     followers.join(look, sprite);
   });
 }
