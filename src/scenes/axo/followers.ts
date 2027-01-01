@@ -3,7 +3,8 @@ import { spriteAngle, tailBeat, turn } from '../../core/axo/heading';
 import type { Pose } from '../../core/axo/heading';
 import { spotBehind } from '../../core/axo/follow';
 import type { Point } from '../../core/axo/point';
-import { swimToward } from '../../core/axo/swim';
+import { swimThrough } from '../../core/axo/walls';
+import type { Rect } from '../../core/axo/walls';
 
 const FOLLOWER_SCALE = 0.42;
 
@@ -28,7 +29,7 @@ export class Followers {
     this.line.push({ sprite, pose: { facing: sprite.flipX ? -1 : 1, pitch: 0 } });
   }
 
-  update(trail: readonly Point[], delta: number): void {
+  update(trail: readonly Point[], delta: number, walls: readonly Rect[]): void {
     const seconds = Math.max(delta, 1) / 1000;
     this.line.forEach((follower, index) => {
       const spot = spotBehind(trail, index + 1);
@@ -36,7 +37,7 @@ export class Followers {
         return;
       }
       const { sprite } = follower;
-      const next = swimToward({ x: sprite.x, y: sprite.y }, spot, delta);
+      const next = swimThrough({ x: sprite.x, y: sprite.y }, spot, delta, walls);
       const velocity = { x: (next.x - sprite.x) / seconds, y: (next.y - sprite.y) / seconds };
       follower.pose = turn(follower.pose, velocity, delta);
       sprite.setPosition(next.x, next.y).setFlipX(follower.pose.facing < 0).setAngle(spriteAngle(follower.pose));

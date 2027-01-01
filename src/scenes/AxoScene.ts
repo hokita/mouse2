@@ -132,14 +132,15 @@ export class AxoScene extends Phaser.Scene {
 
   private swim(delta: number): void {
     const before = this.swimmer;
-    this.swimmer = swimThrough(before, this.target, delta, this.walls());
+    const walls = this.walls();
+    this.swimmer = swimThrough(before, this.target, delta, walls);
     const seconds = Math.max(delta, 1) / 1000;
     const velocity = { x: (this.swimmer.x - before.x) / seconds, y: (this.swimmer.y - before.y) / seconds };
     this.pose = turn(this.pose, velocity, delta);
     this.player.setPosition(this.swimmer.x, this.swimmer.y).setFlipX(this.pose.facing < 0).setAngle(spriteAngle(this.pose));
     this.player.anims.timeScale = tailBeat(Math.hypot(velocity.x, velocity.y));
     this.trail = extendTrail(this.trail, this.swimmer);
-    this.followers.update(this.trail, delta);
+    this.followers.update(this.trail, delta, walls);
   }
 
   private followCamera(delta: number): void {

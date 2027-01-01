@@ -8,13 +8,13 @@ export const SAND_TOP = 700;
 export const PEARL_SPACING = 130;
 const WANDER = { x: 50, y: 35, lapMs: 7000 } as const;
 
-export type PearlKind = 'still' | 'wander' | 'clam';
+type PearlKind = 'still' | 'wander' | 'clam';
 
 export interface PearlSpot extends Point {
   kind: PearlKind;
 }
 
-export type DecorKind = 'weed' | 'weedTall' | 'stone' | 'shell';
+type DecorKind = 'weed' | 'weedTall' | 'stone' | 'shell';
 
 export interface Decor extends Point {
   kind: DecorKind;
