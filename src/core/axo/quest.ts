@@ -103,13 +103,17 @@ export function wakeFish(quest: Quest, id: string): Quest {
   return lockById(id).kind === 'fish' ? open(quest, id) : quest;
 }
 
+export function nextSitter(quest: Quest): Friend | null {
+  const sitters = freeFollowers(quest).filter((look) => look !== LIGHT_BEARER);
+  return sitters[sitters.length - 1] ?? null;
+}
+
 export function seat(quest: Quest, lock: string, index: number): Quest {
   const seats = quest.seats[lock];
-  const free = freeFollowers(quest);
-  if (!seats || seats[index] !== null || isOpened(quest, lock) || free.length === 0) {
+  const look = nextSitter(quest);
+  if (!seats || seats[index] !== null || isOpened(quest, lock) || look === null) {
     return quest;
   }
-  const look = free[free.length - 1];
   return latch({ ...quest, seats: { ...quest.seats, [lock]: seats.map((was, i) => (i === index ? look : was)) } });
 }
 

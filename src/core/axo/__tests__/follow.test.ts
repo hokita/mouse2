@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRIENDS } from '../trek';
 import { FOLLOW_GAP, TRAIL_STEP, extendTrail, spotBehind } from '../follow';
 import type { Point } from '../point';
 
@@ -18,7 +19,7 @@ describe('extendTrail', () => {
 
   it('keeps only as much trail as the last follower needs', () => {
     const trail = walk(line(0, 3000, 100));
-    expect(trail.length * TRAIL_STEP).toBeLessThan(6 * FOLLOW_GAP);
+    expect(trail.length * TRAIL_STEP).toBeLessThan((FRIENDS.length + 2) * FOLLOW_GAP);
   });
 });
 
@@ -37,5 +38,12 @@ describe('spotBehind', () => {
 
   it('has no spot yet when the trail is too short', () => {
     expect(spotBehind(walk(line(0, 30, 100)), 1)).toBeNull();
+  });
+  it('keeps a spot for every friend in the pond, all six in line', () => {
+    let trail: Point[] = [];
+    for (let x = 0; x <= 1000; x += 2) {
+      trail = extendTrail(trail, { x, y: 0 });
+    }
+    expect(spotBehind(trail, FRIENDS.length)).not.toBeNull();
   });
 });

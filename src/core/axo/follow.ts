@@ -1,10 +1,10 @@
 import { distance } from './point';
 import type { Point } from './point';
+import { FRIENDS } from './trek';
 
 export const TRAIL_STEP = 6;
 export const FOLLOW_GAP = 70;
-const MAX_FOLLOWERS = 4;
-const TRAIL_LENGTH = Math.ceil((MAX_FOLLOWERS * FOLLOW_GAP) / TRAIL_STEP) + 2;
+const TRAIL_LENGTH = Math.ceil((FRIENDS.length * FOLLOW_GAP) / TRAIL_STEP) + 2;
 
 export function extendTrail(trail: readonly Point[], at: Point): Point[] {
   if (trail.length > 0 && distance(trail[0], at) < TRAIL_STEP) {

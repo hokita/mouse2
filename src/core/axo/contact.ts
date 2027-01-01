@@ -6,11 +6,11 @@ import type { Point } from './point';
 import {
   activeCurrents,
   find,
-  freeFollowers,
   gapOpen,
   holds,
   joinFriend,
   lightLamp,
+  nextSitter,
   openWalls,
   passPads,
   passRoof,
@@ -146,8 +146,7 @@ class Step {
 
   pad(): void {
     const pad = padUnder(this.contact.body);
-    const free = freeFollowers(this.quest);
-    const look = free[free.length - 1];
+    const look = nextSitter(this.quest);
     if (pad && look) {
       this.apply(seat(this.quest, pad.lock, pad.index), { kind: 'seat', lock: pad.lock, index: pad.index, look });
     }

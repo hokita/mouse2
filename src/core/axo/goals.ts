@@ -1,5 +1,5 @@
 import { FRIEND_SPOTS, LOCKS, wallLocks } from './stages';
-import { freeFollowers, holds, openWalls } from './quest';
+import { freeFollowers, holds, nextSitter, openWalls } from './quest';
 import type { Quest } from './quest';
 import { FRIENDS, LIGHT_BEARER, areaOf, hasFinds, hasLamps, hasSeats } from './trek';
 import type { Friend, Lock } from './trek';
@@ -33,7 +33,7 @@ function lamps(quest: Quest, lock: Lock): Goal[] {
 }
 
 function pads(quest: Quest, lock: Lock): Goal[] {
-  if (!hasSeats(lock) || freeFollowers(quest).length === 0) {
+  if (!hasSeats(lock) || nextSitter(quest) === null) {
     return [];
   }
   return (quest.seats[lock.id] ?? []).flatMap((sitter, index): Goal[] => (sitter === null ? [{ kind: 'pad', lock: lock.id, index }] : []));

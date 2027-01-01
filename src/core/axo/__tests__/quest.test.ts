@@ -159,4 +159,13 @@ describe('quest', () => {
       }
     }
   });
+
+  it('never seats the glowing friend, so a lamp it must light is never locked away', () => {
+    const q = join(createQuest(), 'gold', 'sky', 'mint', 'moon');
+    expect(seat(q, 'grand', 0).seats.grand).toEqual(['mint']);
+    expect(seat(join(createQuest(), 'moon'), 'grand', 0).seats.grand).toEqual([null]);
+    const great = seat(seat(join(createQuest(), 'gold', 'coral', 'moon'), 'great', 0), 'great', 1);
+    expect(great.seats.great).toEqual(['coral', 'gold']);
+    expect(freeFollowers(great)).toEqual(['moon']);
+  });
 });
