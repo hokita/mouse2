@@ -1,55 +1,111 @@
 import type { Point } from './point';
 import type { Friend } from './trek';
 
-export const POND_SIZE = { width: 1800, height: 1700 };
-export const HOME: Point = { x: 900, y: 850 };
-export type Discovery = 'shell' | 'garden' | 'moon' | 'song' | 'picnic' | 'home';
-export interface Landmark extends Point { id: Discovery; friend: Friend; targets: readonly (Point & { id: string })[] }
-const place = (id: Discovery, friend: Friend, x: number, y: number, count: number): Landmark => ({
-  id, friend, x, y, targets: Array.from({length:count},(_,i)=>({id:`${id}-${i}`,x:x+Math.cos(i*Math.PI*2/count)*100,y:y+Math.sin(i*Math.PI*2/count)*100})),
-});
+export const POND_SIZE = { width: 2800, height: 2300 };
+export const HOME: Point = { x: 1050, y: 1100 };
+export type Theme = 'shell' | 'garden' | 'moon' | 'song' | 'picnic' | 'home';
+export type Discovery = Theme | 'reef' | 'lilies' | 'bells' | 'nursery' | 'cove' | 'glade';
+export interface Find extends Point { id: string; hidden: boolean }
+export interface Landmark extends Point {
+  id: Discovery;
+  theme: Theme;
+  friend?: Friend;
+  helper?: Friend;
+  targets: readonly Find[];
+}
+function place(id: Discovery, theme: Theme, x: number, y: number, friend?: Friend, helper?: Friend): Landmark {
+  const offsets = [{ x: 145, y: 0 }, { x: 0, y: 200 }, { x: -230, y: 0 }, { x: 0, y: -210 }];
+  return { id, theme, x, y, friend, helper, targets: offsets.map((p, i) => ({
+    id: `${id}-${i}`, x: x + p.x, y: y + p.y, hidden: !friend && i === 3,
+  })) };
+}
 export const LANDMARKS: readonly Landmark[] = [
-  place('shell','gold',340,350,3),place('garden','mint',1460,1170,3),place('moon','moon',1420,360,3),
-  place('song','sky',330,1120,1),place('picnic','coral',920,1450,1),place('home','teal',900,850,3),
+  place('shell', 'shell', 350, 400, 'gold'),
+  place('garden', 'garden', 2450, 1900, 'mint'),
+  place('moon', 'moon', 2450, 400, 'moon'),
+  place('song', 'song', 350, 1100, 'sky'),
+  place('picnic', 'picnic', 1050, 1900, 'coral'),
+  place('home', 'home', HOME.x, HOME.y, 'teal'),
+  place('reef', 'shell', 1750, 400, undefined, 'gold'),
+  place('lilies', 'garden', 1050, 400, undefined, 'mint'),
+  place('bells', 'moon', 1750, 1100, undefined, 'moon'),
+  place('nursery', 'song', 2450, 1100, undefined, 'sky'),
+  place('cove', 'home', 350, 1900, undefined, 'teal'),
+  place('glade', 'picnic', 1750, 1900, undefined, 'coral'),
 ];
-const targets=LANDMARKS.flatMap(l=>l.targets);
-const friends=LANDMARKS.map(l=>l.friend);
-export interface PondSave { version: 2; position: Point; friends: Friend[]; collected: string[]; completed: Discovery[]; celebrated: boolean }
-export const freshPond = (): PondSave => ({version:2,position:{...HOME},friends:[],collected:[],completed:[],celebrated:false});
-export function pondPoint(p: Point): Point { return {x:Math.max(60,Math.min(1740,p.x)),y:Math.max(160,Math.min(1640,p.y))}; }
+export const COMPANIONS = LANDMARKS.flatMap(l => l.friend ? [l.friend] : []);
+const targets = LANDMARKS.flatMap(l => l.targets);
+const oldCounts: Record<Theme, number> = { shell: 3, garden: 3, moon: 3, song: 1, picnic: 1, home: 3 };
+const oldTargets = Object.entries(oldCounts).flatMap(([id, count]) => Array.from({ length: count }, (_, i) => `${id}-${i}`));
+export interface PondSave {
+  version: 3;
+  position: Point;
+  friends: Friend[];
+  collected: string[];
+  completed: Discovery[];
+  ended: boolean;
+}
+export const freshPond = (): PondSave => ({ version: 3, position: { ...HOME }, friends: [], collected: [], completed: [], ended: false });
+export function pondPoint(p: Point): Point {
+  return { x: Math.max(60, Math.min(POND_SIZE.width - 60, p.x)), y: Math.max(160, Math.min(POND_SIZE.height - 60, p.y)) };
+}
 export function moveInPond(from: Point, target: Point, dtMs: number): Point {
-  const goal=pondPoint(target), dx=goal.x-from.x,dy=goal.y-from.y,d=Math.hypot(dx,dy);
-  if(d<0.5)return goal;
-  const step=Math.min(d*(1-Math.exp(-Math.max(0,dtMs)/80)),500*Math.max(0,dtMs)/1000);
-  return {x:from.x+dx/d*step,y:from.y+dy/d*step};
+  const goal = pondPoint(target), dx = goal.x - from.x, dy = goal.y - from.y, d = Math.hypot(dx, dy);
+  if (d < 0.5) return goal;
+  const step = Math.min(d * (1 - Math.exp(-Math.max(0, dtMs) / 80)), 500 * Math.max(0, dtMs) / 1000);
+  return { x: from.x + dx / d * step, y: from.y + dy / d * step };
 }
-export type PondEvent = {kind:'friend';look:Friend} | {kind:'target';id:string;landmark:Discovery} | {kind:'complete';landmark:Discovery} | {kind:'celebrate'};
+export const allComplete = (save: PondSave): boolean => LANDMARKS.every(l => save.completed.includes(l.id)) && COMPANIONS.every(f => save.friends.includes(f));
+export type PondEvent = { kind: 'friend'; look: Friend } | { kind: 'target'; id: string; landmark: Discovery } | { kind: 'complete'; landmark: Discovery } | { kind: 'celebrate' };
 export function touchPond(before: PondSave, at: Point): { save: PondSave; events: PondEvent[] } {
-  const save={...before,friends:[...before.friends],collected:[...before.collected],completed:[...before.completed]};
-  const events:PondEvent[]=[];
-  for(const l of LANDMARKS){
-    if(!save.friends.includes(l.friend)&&Math.hypot(at.x-(l.x-90),at.y-(l.y+50))<70){save.friends.push(l.friend);events.push({kind:'friend',look:l.friend});}
-    for(const t of l.targets)if(!save.collected.includes(t.id)&&Math.hypot(at.x-t.x,at.y-t.y)<55){save.collected.push(t.id);events.push({kind:'target',id:t.id,landmark:l.id});}
-    if(!save.completed.includes(l.id)&&l.targets.every(t=>save.collected.includes(t.id))){save.completed.push(l.id);events.push({kind:'complete',landmark:l.id});}
-  }
-  if(!save.celebrated&&save.completed.length===LANDMARKS.length&&Math.hypot(at.x-HOME.x,at.y-HOME.y)<90){save.celebrated=true;events.push({kind:'celebrate'});}
-  return {save:events.length?save:before,events};
-}
-export const writePond=(save:PondSave):string=>JSON.stringify(save);
-const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
-const list=(v:unknown,allowed:readonly string[]):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string'&&allowed.includes(x))&&new Set(v).size===v.length;
-export function readPond(text:string|null):PondSave|null {
-  try{
-    const v:unknown=JSON.parse(text??'null');if(!record(v))return null;
-    if(v.version===1){
-      if(!Number.isInteger(v.area)||Number(v.area)<0||Number(v.area)>19||!record(v.quest)||!list(v.quest.followers,friends))return null;
-      const state=freshPond();state.friends=v.quest.followers as Friend[];
-      state.completed=LANDMARKS.slice(0,Math.floor(Number(v.area)/4)).map(l=>l.id);
-      state.collected=LANDMARKS.filter(l=>state.completed.includes(l.id)).flatMap(l=>l.targets.map(t=>t.id));return state;
+  if (before.ended) return { save: before, events: [] };
+  const save = { ...before, friends: [...before.friends], collected: [...before.collected], completed: [...before.completed] };
+  const events: PondEvent[] = [];
+  for (const l of LANDMARKS) {
+    if (l.friend && !save.friends.includes(l.friend) && Math.hypot(at.x - (l.x - 90), at.y - (l.y + 50)) < 70) {
+      save.friends.push(l.friend); events.push({ kind: 'friend', look: l.friend });
     }
-    if(v.version!==2||!record(v.position)||typeof v.position.x!=='number'||typeof v.position.y!=='number'||!Number.isFinite(v.position.x)||!Number.isFinite(v.position.y)||!list(v.friends,friends)||!list(v.collected,targets.map(t=>t.id))||!list(v.completed,LANDMARKS.map(l=>l.id))||typeof v.celebrated!=='boolean')return null;
-    if(LANDMARKS.some(l=>v.completed instanceof Array&&v.completed.includes(l.id)!==l.targets.every(t=>(v.collected as string[]).includes(t.id))))return null;
-    if(v.celebrated&&v.completed.length!==LANDMARKS.length)return null;
-    return {version:2,position:pondPoint(v.position as unknown as Point),friends:v.friends as Friend[],collected:v.collected,completed:v.completed as Discovery[],celebrated:v.celebrated};
-  }catch{return null;}
+    for (const t of l.targets) if (!save.collected.includes(t.id) && Math.hypot(at.x - t.x, at.y - t.y) < 55) {
+      save.collected.push(t.id); events.push({ kind: 'target', id: t.id, landmark: l.id });
+    }
+    if (!save.completed.includes(l.id) && l.targets.every(t => save.collected.includes(t.id))) {
+      save.completed.push(l.id); events.push({ kind: 'complete', landmark: l.id });
+    }
+  }
+  if (allComplete(save)) { save.ended = true; events.push({ kind: 'celebrate' }); }
+  return { save: events.length ? save : before, events };
+}
+export const writePond = (save: PondSave): string => JSON.stringify(save);
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const list = (v: unknown, allowed: readonly string[]): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string' && allowed.includes(x)) && new Set(v).size === v.length;
+function position(v: unknown): v is Point {
+  return record(v) && typeof v.x === 'number' && typeof v.y === 'number' && Number.isFinite(v.x) && Number.isFinite(v.y);
+}
+function completedFrom(collected: string[]): Discovery[] {
+  return LANDMARKS.filter(l => l.targets.every(t => collected.includes(t.id))).map(l => l.id);
+}
+export function readPond(text: string | null): PondSave | null {
+  try {
+    const v: unknown = JSON.parse(text ?? 'null');
+    if (!record(v)) return null;
+    if (v.version === 1) {
+      if (!Number.isInteger(v.area) || Number(v.area) < 0 || Number(v.area) > 19 || !record(v.quest) || !list(v.quest.followers, COMPANIONS)) return null;
+      const state = freshPond(); state.friends = v.quest.followers as Friend[];
+      state.collected = LANDMARKS.slice(0, Math.floor(Number(v.area) / 4)).flatMap(l => oldTargets.filter(id => id.startsWith(`${l.id}-`)));
+      state.completed = completedFrom(state.collected); return state;
+    }
+    if (!position(v.position) || !list(v.friends, COMPANIONS)) return null;
+    if (v.version === 2) {
+      if (!list(v.collected, oldTargets) || !list(v.completed, Object.keys(oldCounts)) || typeof v.celebrated !== 'boolean') return null;
+      const oldComplete = Object.entries(oldCounts).filter(([id, count]) => Array.from({ length: count }, (_, i) => `${id}-${i}`).every(id => (v.collected as string[]).includes(id))).map(([id]) => id);
+      if (oldComplete.length !== v.completed.length || !oldComplete.every(id => (v.completed as string[]).includes(id)) || (v.celebrated && oldComplete.length !== 6)) return null;
+      return { ...freshPond(), position: pondPoint(v.position), friends: v.friends as Friend[], collected: v.collected, completed: completedFrom(v.collected) };
+    }
+    if (v.version !== 3 || !list(v.collected, targets.map(t => t.id)) || !list(v.completed, LANDMARKS.map(l => l.id)) || typeof v.ended !== 'boolean') return null;
+    const completed = completedFrom(v.collected);
+    if (completed.length !== v.completed.length || !completed.every(id => (v.completed as string[]).includes(id))) return null;
+    const state: PondSave = { version: 3, position: pondPoint(v.position), friends: v.friends as Friend[], collected: v.collected, completed: v.completed as Discovery[], ended: v.ended };
+    if (state.ended && !allComplete(state)) return null;
+    return state;
+  } catch { return null; }
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { WIDTH } from '../../gameConfig';
+import { HEIGHT, WIDTH } from '../../gameConfig';
 import { AXO_LOOKS } from '../../core/axo/axoSprites';
 import { PALETTE, displayStyle } from '../../ui/theme';
 import { DEPTH, containerHitArea } from '../../ui/widgets';
@@ -54,13 +54,20 @@ function roundButton(scene: Phaser.Scene, x: number, icon: Icon, onTap: () => vo
     button.setScale(0);
     scene.tweens.add({ targets: button, scale: 1, duration: 360, delay: 700, ease: 'Back.easeOut' });
   }
-  button.once('pointerup', onTap);
+  let pressed:Phaser.Input.Pointer|null=null;
+  button.on('pointerdown',(pointer:Phaser.Input.Pointer,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{event.stopPropagation();pressed=pointer;});
+  button.on('pointerout',()=>{pressed=null;});
+  button.on('pointerup',(pointer:Phaser.Input.Pointer,_x:number,_y:number,event:Phaser.Types.Input.EventData)=>{
+    if(pressed!==pointer)return;
+    pressed=null;event.stopPropagation();onTap();
+  });
 }
 
 export function createFinale(scene: Phaser.Scene, onReplay: () => void, onHome: () => void, party?: readonly Phaser.GameObjects.Sprite[]): Finale {
   const reduced = prefersReducedMotion();
   const swimmers = party ?? AXO_LOOKS.map((look) => addAxolotl(scene, look, CENTRE.x, CENTRE.y));
-  const starts = swimmers.map((sprite) => ({ x: sprite.x - scene.cameras.main.scrollX, y: sprite.y }));
+  const starts = swimmers.map((sprite) => ({ x: Phaser.Math.Clamp(sprite.x - scene.cameras.main.scrollX, -60, WIDTH+60), y: Phaser.Math.Clamp(sprite.y - scene.cameras.main.scrollY, 320, 680) }));
+  scene.add.rectangle(WIDTH/2,HEIGHT/2,WIDTH,HEIGHT,0x91c6be).setScrollFactor(0).setDepth(DEPTH.hud-4);
   swimmers.forEach((sprite) => {
     scene.tweens.killTweensOf(sprite);
     sprite.setAlpha(1).setScrollFactor(0);

@@ -1,6 +1,6 @@
 # mouse2
 
-Six small portrait games for a phone, played with one thumb: Dodger, Car Racer, Fish Catch, Big Bite, Sigil and Axo Pond. Axo Pond is made for a five-year-old: tap or drag around one open pond, meet companions and discover six landmarks in any order. There are no currents, stage gates, timers or losing. Progress and position save automatically; old stage saves migrate.
+Six small portrait games for a phone, played with one thumb: Dodger, Car Racer, Fish Catch, Big Bite, Sigil and Axo Pond. Axo Pond is made for a five-year-old: tap or drag around one open pond, meet companions and discover twelve landmarks and 48 easy finds in any order. Collect every discovery and meet all six companions to reach a happy ending; the replay icon starts a fresh adventure. There are no currents, stage gates, timers or losing. Progress and position save automatically; old stage and small-pond saves migrate.
 
 Play it at <https://mouse2-0357d0.web.app>.
 
@@ -34,3 +34,9 @@ A push to `main` runs `.github/workflows/ci.yml` (test, build). When it passes a
 ## Docs
 
 Designs are in `docs/superpowers/specs`, implementation plans in `docs/superpowers/plans`. The portrait design of 2026-08-10 replaced the first dodger design of 2026-08-03 and the landscape design of 2026-08-08; those two, and their plans, are kept as history only.
+
+### Axo Pond browser regressions
+
+With Playwright installed, run `pnpm test:axo-browser <url>` for the phone MENU tap, autosave and resume regression, and `pnpm test:axo-ending <url>` for clear, reload, home and replay in normal/reduced motion. `PLAYWRIGHT_MODULE` can point to an existing Playwright `index.mjs` instead of installing another copy. The default URL is `http://127.0.0.1:5393`; the same scripts run against production.
+
+`node scripts/measure-axo-route.mjs` reports a planning estimate calibrated to the reported three-minute k92 session. It does not add a timer or waiting to gameplay and is not a measured child playtest.

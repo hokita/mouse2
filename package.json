@@ -9,6 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:axo-browser": "node scripts/check-axo-navigation.mjs",
+    "test:axo-ending": "node scripts/check-axo-ending.mjs",
     "models": "sh art/build.sh"
   },
   "dependencies": {
