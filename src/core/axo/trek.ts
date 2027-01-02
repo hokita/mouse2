@@ -102,6 +102,12 @@ export function pearlAt(spot: PearlSpot, timeMs: number): Point {
     return { x: spot.x, y: spot.y };
   }
   const phase = (2 * Math.PI * timeMs) / WANDER.lapMs + spot.x;
+  if (areaOf(spot.x) >= 15) {
+    return { x: spot.x + WANDER.x * 0.6 * Math.sin(phase * 2), y: spot.y + WANDER.y * Math.sin(phase) };
+  }
+  if (areaOf(spot.x) >= 11) {
+    return { x: spot.x + WANDER.x * Math.sin(phase), y: spot.y + WANDER.y * Math.sin(phase * 2) };
+  }
   return { x: spot.x + WANDER.x * Math.cos(phase), y: spot.y + WANDER.y * Math.sin(phase) };
 }
 

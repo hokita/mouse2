@@ -164,3 +164,24 @@ describe('pearlAt', () => {
     expect(fastest).toBeLessThanOrEqual(50);
   });
 });
+
+
+describe('later wandering pearls', () => {
+  it('crosses the center of a figure-eight in the nursery', () => {
+    const spot: PearlSpot = { x: 4845, y: 300, kind: 'wander' };
+    const time = ((2 * Math.PI - (spot.x % (2 * Math.PI))) * 7000) / (2 * Math.PI);
+    expect(pearlAt(spot, time).x).toBeCloseTo(spot.x, 5);
+    expect(pearlAt(spot, time).y).toBeCloseTo(spot.y, 5);
+  });
+  it('keeps late weaving routes slow and within the original movement envelope', () => {
+    const spots: PearlSpot[] = [{ x: 4845, y: 300, kind: 'wander' }, { x: 6560, y: 300, kind: 'wander' }, { x: 7855, y: 300, kind: 'wander' }];
+    for (const spot of spots) {
+      const path = Array.from({ length: 141 }, (_, i) => pearlAt(spot, i * STEP_MS));
+      path.forEach((at, i) => {
+        expect(Math.abs(at.x - spot.x)).toBeLessThanOrEqual(50);
+        expect(Math.abs(at.y - spot.y)).toBeLessThanOrEqual(35);
+        if (i > 0) expect(Math.hypot(at.x - path[i - 1].x, at.y - path[i - 1].y) / 0.1).toBeLessThan(80);
+      });
+    }
+  });
+});

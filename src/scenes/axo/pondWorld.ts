@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HEIGHT } from '../../gameConfig';
+import { habitatAt } from '../../core/axo/habitat';
 import { LOCKS } from '../../core/axo/stages';
 import { AREA_COUNT, AREA_WIDTH } from '../../core/axo/trek';
 import type { Decor, Gap } from '../../core/axo/trek';
@@ -36,8 +37,17 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
       .setDisplaySize(AREA_WIDTH, HEIGHT)
       .setFlipX(area % 2 === 1)
       .setDepth(DEPTH.backdrop);
-    if (DARK_AREAS.includes(area)) {
-      tile.setTint(CAVE_TINT);
+    const habitat = habitatAt(area);
+    tile.setTint(DARK_AREAS.includes(area) ? CAVE_TINT : habitat.tint);
+    for (let index = 0; index < 5; index += 1) {
+      const x = area * AREA_WIDTH + 32 + index * 83;
+      addProp(scene, habitat.plant, x, 710 + ((area + index) % 3) * 24)
+        .setOrigin(0.5, 1)
+        .setScale(habitat.plant === 'weedTall' ? 0.4 + (index % 2) * 0.14 : 0.3 + (index % 3) * 0.09)
+        .setTint(habitat.sceneryTint)
+        .setFlipX((area + index) % 2 === 1)
+        .setAlpha(0.5)
+        .setDepth(DEPTH.backdrop + 0.2);
     }
   }
   if (prefersReducedMotion()) {

@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
 import { playSfx } from '../../audio/bus';
+import { pushSpots } from '../../core/axo/help';
 import type { Happening } from '../../core/axo/contact';
 import { freeFollowers } from '../../core/axo/quest';
 import type { Quest } from '../../core/axo/quest';
 import { throughGap } from '../../core/axo/route';
 import { FISH_PARTY, lockById } from '../../core/axo/stages';
 import type { Friend } from '../../core/axo/trek';
+import { prefersReducedMotion } from '../../ui/motion';
+import { addProp } from './axoArt';
+import { WORLD_DEPTH } from './pondWorld';
 import type { Followers } from './followers';
 import { greet } from './friend';
 import { rollAway, sendNotes, wobble } from './locks';
@@ -103,7 +107,15 @@ export class Reactions {
     const stone = this.stage.stones[lock];
     stone.thought.hide();
     playSfx(this.scene, 'roll');
-    rollAway(this.scene, stone.image);
+    const found = lockById(lock);
+    if (found.kind !== 'push') return;
+    const spots = pushSpots(found.gap, found.crew.length);
+    found.crew.forEach((look, index) => this.followers.help(look, spots[index], 1300));
+    if (prefersReducedMotion()) {
+      stone.image.setVisible(false);
+    } else {
+      this.scene.time.delayedCall(350, () => rollAway(this.scene, stone.image));
+    }
   }
 
   private tooted(): void {
@@ -156,6 +168,13 @@ export class Reactions {
 
   private litLamp(lock: string, index: number): void {
     playSfx(this.scene, 'lamp');
+    const lamp = this.stage.lamps.image(lock, index);
+    const moon = this.followers.spriteOf('moon');
+    this.followers.help('moon', { x: lamp.x - 50, y: lamp.y - 35 }, 900);
+    if (moon && !prefersReducedMotion()) {
+      const bubble = addProp(this.scene, 'bubble', moon.x, moon.y).setScale(0.12).setDepth(WORLD_DEPTH.player + 0.1);
+      this.scene.tweens.add({ targets: bubble, x: lamp.x, y: lamp.y - 40, alpha: 0, duration: 400, onComplete: () => bubble.destroy() });
+    }
     this.stage.lamps.light(lock, index);
     this.stage.doors[lock]?.fill(index);
     const gate = this.stage.blockGates[lock];

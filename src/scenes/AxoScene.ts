@@ -35,6 +35,7 @@ import type { MapStrip } from './axo/mapStrip';
 import { findables, openHidingPlaces, placePearls } from './axo/pearls';
 import { WORLD_DEPTH } from './axo/pondWorld';
 import { Reactions } from './axo/reactions';
+import { SwimFeedback } from './axo/swimFeedback';
 import { restoreStage } from './axo/restore';
 import { buildStage } from './axo/trekStage';
 import { clearTrip, loadTrip, saveTrip } from './axo/tripStore';
@@ -62,6 +63,7 @@ export class AxoScene extends Phaser.Scene {
   private clockMs = 0;
   private idleMs = 0;
   private hints!: HintPrompter;
+  private swimFeedback!: SwimFeedback;
   private finale: Finale | null = null;
 
   constructor() {
@@ -93,6 +95,7 @@ export class AxoScene extends Phaser.Scene {
     this.pose = { facing: 1, pitch: 0 };
     this.player = addAxolotl(this, PLAYER_LOOK, this.swimmer.x, this.swimmer.y).setDepth(WORLD_DEPTH.player);
     this.hints = new HintPrompter(this);
+    this.swimFeedback = new SwimFeedback(this);
     restoreStage(this, this.stage, this.quest, this.followers, this.swimmer);
     this.cameras.main.setScroll(Math.max(0, this.savedArea * AREA_WIDTH), 0);
 
@@ -106,6 +109,18 @@ export class AxoScene extends Phaser.Scene {
         this.finger = null;
       }
     });
+
+    const release = (): void => {
+      this.finger = null;
+      this.swimFeedback.aim(null);
+    };
+    this.input.on('pointerup', () => {
+      if (!this.finger) this.swimFeedback.aim(null);
+    });
+    this.input.on('pointerupoutside', release);
+    this.input.on('gameout', release);
+    this.game.events.on(Phaser.Core.Events.BLUR, release);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, release));
 
     createBackButton(this, { accent: ACCENT, holdMs: LEAVE_HOLD_MS, onTap: () => transitionTo(this, 'MenuScene') }).setScrollFactor(0);
     createSoundButton(this, { accent: ACCENT }).setScrollFactor(0);
@@ -135,6 +150,7 @@ export class AxoScene extends Phaser.Scene {
     }
     const scroll = this.cameras.main.scrollX;
     this.target = fingerTarget({ x: this.finger.x + scroll, y: this.finger.y }, { x: this.press.x + scroll, y: this.press.y });
+    this.swimFeedback.aim(this.target);
   }
 
   private entryOf(area: number): Point {
@@ -161,6 +177,7 @@ export class AxoScene extends Phaser.Scene {
     this.pose = turn(this.pose, velocity, delta);
     this.player.setPosition(this.swimmer.x, this.swimmer.y).setFlipX(this.pose.facing < 0).setAngle(spriteAngle(this.pose));
     this.player.anims.timeScale = tailBeat(Math.hypot(velocity.x, velocity.y));
+    this.swimFeedback.update(this.swimmer, delta);
     this.trail = extendTrail(this.trail, this.swimmer);
     this.followers.update(this.trail, delta, walls);
   }
@@ -246,6 +263,7 @@ export class AxoScene extends Phaser.Scene {
 
   private celebrate(): void {
     this.hints.clear();
+    this.swimFeedback.clear();
     this.strip.show(areaOf(this.swimmer.x), progress(this.quest));
     for (const sprite of [this.player, ...this.followers.sprites]) {
       this.tweens.add({ targets: sprite, alpha: 0, duration: 400 });
