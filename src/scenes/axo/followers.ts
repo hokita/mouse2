@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { AxoLook } from '../../core/axo/axoSprites';
 import { spriteAngle, tailBeat, turn } from '../../core/axo/heading';
+import type { PondJoy } from './joy';
 import type { Pose } from '../../core/axo/heading';
 import { spotBehind } from '../../core/axo/follow';
 import type { Point } from '../../core/axo/point';
@@ -23,7 +24,7 @@ export class Followers {
   private readonly helping = new Map<AxoLook, { at: Point; leftMs: number }>();
   private readonly reduced = prefersReducedMotion();
 
-  constructor(private readonly scene: Phaser.Scene, private readonly depth: number) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly depth: number, private readonly joy?: PondJoy) {}
 
   get sprites(): Phaser.GameObjects.Sprite[] {
     return [...this.line, ...this.away.values()].map((follower) => follower.sprite);
@@ -106,6 +107,7 @@ export class Followers {
       const velocity = { x: (next.x - sprite.x) / seconds, y: (next.y - sprite.y) / seconds };
       follower.pose = turn(follower.pose, velocity, delta);
       sprite.setPosition(next.x, next.y).setFlipX(follower.pose.facing < 0).setAngle(spriteAngle(follower.pose));
+      this.joy?.pose(sprite, index + 1, FOLLOWER_SCALE, spriteAngle(follower.pose));
       sprite.anims.timeScale = helping && !this.reduced ? 1.5 : tailBeat(Math.hypot(velocity.x, velocity.y));
     });
   }

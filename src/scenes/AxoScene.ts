@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { playMusic, playSfx } from '../audio/bus';
+import { celebrates } from '../core/axo/joy';
 import { PLAYER_LOOK } from '../core/axo/axoSprites';
 import { cameraGoal, easeCamera } from '../core/axo/camera';
 import { padUnder, touch } from '../core/axo/contact';
@@ -22,12 +23,14 @@ import type { Gap } from '../core/axo/trek';
 import { swimThrough, wallRects } from '../core/axo/walls';
 import type { Rect } from '../core/axo/walls';
 import { WIDTH } from '../gameConfig';
+import { prefersReducedMotion } from '../ui/motion';
 import { PALETTE } from '../ui/theme';
 import { createBackButton, createSoundButton, transitionTo } from '../ui/widgets';
 import { addAxolotl, loadAxoArt } from './axo/axoArt';
 import { createFinale } from './axo/finale';
 import type { Finale } from './axo/finale';
 import { Followers } from './axo/followers';
+import { PondJoy } from './axo/joy';
 import { goalPoint, goalTarget } from './axo/goalTargets';
 import { HintPrompter } from './axo/hintPrompter';
 import { createMapStrip } from './axo/mapStrip';
@@ -52,6 +55,7 @@ export class AxoScene extends Phaser.Scene {
   private strip!: MapStrip;
   private followers!: Followers;
   private reactions!: Reactions;
+  private joy!: PondJoy;
   private swimmer!: Point;
   private pose!: Pose;
   private player!: Phaser.GameObjects.Sprite;
@@ -88,7 +92,8 @@ export class AxoScene extends Phaser.Scene {
 
   create(): void {
     this.stage = buildStage(this);
-    this.followers = new Followers(this, FOLLOWER_DEPTH);
+    this.joy = new PondJoy(this);
+    this.followers = new Followers(this, FOLLOWER_DEPTH, this.joy);
     this.reactions = new Reactions(this, this.stage, this.followers);
     this.strip = createMapStrip(this, () => this.startOver());
     this.swimmer = this.savedArea === 0 ? { ...START } : { ...this.target };
@@ -176,6 +181,7 @@ export class AxoScene extends Phaser.Scene {
     const velocity = { x: (this.swimmer.x - before.x) / seconds, y: (this.swimmer.y - before.y) / seconds };
     this.pose = turn(this.pose, velocity, delta);
     this.player.setPosition(this.swimmer.x, this.swimmer.y).setFlipX(this.pose.facing < 0).setAngle(spriteAngle(this.pose));
+    this.joy.pose(this.player, 0, 0.5, spriteAngle(this.pose));
     this.player.anims.timeScale = tailBeat(Math.hypot(velocity.x, velocity.y));
     this.swimFeedback.update(this.swimmer, delta);
     this.trail = extendTrail(this.trail, this.swimmer);
@@ -201,6 +207,7 @@ export class AxoScene extends Phaser.Scene {
       this.idleMs = 0;
     }
     happened.forEach((happening) => this.reactions.play(happening, before, quest));
+    if (happened.some((h) => celebrates(h.kind))) this.joy.cheer(this.swimmer);
     if (happened.some((h) => h.kind === 'treasure')) {
       this.celebrate();
       return;
@@ -265,16 +272,15 @@ export class AxoScene extends Phaser.Scene {
     this.hints.clear();
     this.swimFeedback.clear();
     this.strip.show(areaOf(this.swimmer.x), progress(this.quest));
-    for (const sprite of [this.player, ...this.followers.sprites]) {
-      this.tweens.add({ targets: sprite, alpha: 0, duration: 400 });
-    }
-    this.tweens.add({ targets: this.stage.treasure, scale: this.stage.treasure.scale * 1.12, duration: 300, yoyo: true, repeat: 2 });
+    this.time.removeAllEvents();
+    if (!prefersReducedMotion()) this.tweens.add({ targets: this.stage.treasure, scale: this.stage.treasure.scale * 1.12, duration: 300, yoyo: true, repeat: 2 });
     playSfx(this, 'hooray');
     clearTrip();
     this.finale = createFinale(
       this,
       () => this.scene.restart(),
-      () => transitionTo(this, 'MenuScene')
+      () => transitionTo(this, 'MenuScene'),
+      [this.player, ...this.quest.followers.map((look) => this.stage.friends[look])]
     );
   }
 

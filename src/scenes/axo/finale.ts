@@ -3,7 +3,10 @@ import { WIDTH } from '../../gameConfig';
 import { AXO_LOOKS } from '../../core/axo/axoSprites';
 import { PALETTE, displayStyle } from '../../ui/theme';
 import { DEPTH, containerHitArea } from '../../ui/widgets';
-import { ART_DETAIL, addAxolotl } from './axoArt';
+import { prefersReducedMotion } from '../../ui/motion';
+import { joyPose } from '../../core/axo/joy';
+import { happyBubbles } from './joy';
+import { ART_DETAIL, addAxolotl, addTrek } from './axoArt';
 
 const CENTRE = { x: WIDTH / 2, y: 500 };
 const RADII = { x: 120, y: 90 };
@@ -47,24 +50,45 @@ function roundButton(scene: Phaser.Scene, x: number, icon: Icon, onTap: () => vo
   button.add([disc, glyph]);
   button.setSize(BUTTON_RADIUS * 2, BUTTON_RADIUS * 2);
   button.setInteractive(containerHitArea(BUTTON_RADIUS * 2, BUTTON_RADIUS * 2));
-  button.setScale(0);
-  scene.tweens.add({ targets: button, scale: 1, duration: 360, delay: 700, ease: 'Back.easeOut' });
+  if (!prefersReducedMotion()) {
+    button.setScale(0);
+    scene.tweens.add({ targets: button, scale: 1, duration: 360, delay: 700, ease: 'Back.easeOut' });
+  }
   button.once('pointerup', onTap);
 }
 
-export function createFinale(scene: Phaser.Scene, onReplay: () => void, onHome: () => void): Finale {
-  const swimmers = AXO_LOOKS.map((look) => addAxolotl(scene, look, CENTRE.x, CENTRE.y).setDepth(DEPTH.hud - 1).setScrollFactor(0));
+export function createFinale(scene: Phaser.Scene, onReplay: () => void, onHome: () => void, party?: readonly Phaser.GameObjects.Sprite[]): Finale {
+  const reduced = prefersReducedMotion();
+  const swimmers = party ?? AXO_LOOKS.map((look) => addAxolotl(scene, look, CENTRE.x, CENTRE.y));
+  const starts = swimmers.map((sprite) => ({ x: sprite.x - scene.cameras.main.scrollX, y: sprite.y }));
+  swimmers.forEach((sprite) => {
+    scene.tweens.killTweensOf(sprite);
+    sprite.setAlpha(1).setScrollFactor(0);
+    sprite.anims.timeScale = reduced ? 0.5 : 1.2;
+  });
+  const treasure = addTrek(scene, 'treasure', CENTRE.x, CENTRE.y + 5).setScale(0.6).setDepth(DEPTH.hud - 2).setScrollFactor(0);
+  if (!reduced) scene.tweens.add({ targets: treasure, y: CENTRE.y - 3, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  happyBubbles(scene, CENTRE, DEPTH.hud - 0.1, true, 18);
+  let elapsed = 0;
+  let previous: number | null = null;
   scene.add.text(WIDTH / 2, CHEER_Y, 'やったね!', displayStyle(52, PALETTE.skyTop)).setOrigin(0.5).setDepth(DEPTH.hud).setScrollFactor(0);
   roundButton(scene, WIDTH / 2 - BUTTON_SPREAD, 'replay', onReplay);
   roundButton(scene, WIDTH / 2 + BUTTON_SPREAD, 'home', onHome);
 
   return {
     update(timeMs: number): void {
+      elapsed += previous === null ? 0 : Math.max(0, timeMs - previous);
+      previous = timeMs;
+      const entrance = reduced ? 1 : Phaser.Math.Easing.Sine.Out(Math.min(1, elapsed / 800));
       swimmers.forEach((sprite, index) => {
-        const angle = (2 * Math.PI * timeMs) / LAP_MS + (index * 2 * Math.PI) / swimmers.length;
+        const angle = (reduced ? 0 : (2 * Math.PI * elapsed) / LAP_MS) + (index * 2 * Math.PI) / swimmers.length;
         const depthScale = 0.85 + 0.15 * Math.sin(angle);
-        sprite.setPosition(CENTRE.x + RADII.x * Math.cos(angle), CENTRE.y + RADII.y * Math.sin(angle));
-        sprite.setScale(depthScale / ART_DETAIL).setFlipX(Math.sin(angle) > 0).setDepth(DEPTH.hud - 1 + Math.sin(angle) / 2);
+        const x = CENTRE.x + RADII.x * Math.cos(angle);
+        const y = CENTRE.y + RADII.y * Math.sin(angle);
+        const pose = joyPose(elapsed, index, elapsed % 3300, reduced);
+        sprite.setPosition(Phaser.Math.Linear(starts[index].x, x, entrance), Phaser.Math.Linear(starts[index].y, y, entrance));
+        sprite.setScale(depthScale / ART_DETAIL * pose.stretch, depthScale / ART_DETAIL / pose.stretch)
+          .setAngle(pose.angle).setFlipX(Math.sin(angle) > 0).setDepth(DEPTH.hud - 1 + Math.sin(angle) / 2);
       });
     },
   };

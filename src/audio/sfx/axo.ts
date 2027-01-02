@@ -10,6 +10,16 @@ function bell(ctx: BaseAudioContext, dest: AudioNode, note: string, start: numbe
 }
 
 export const AXO = {
+  // Two soft air pops, with continuous pitch sweeps rather than a melody.
+  axoBubble: {
+    durationSec: 0.42,
+    volume: 0.2,
+    render(ctx, dest) {
+      tone(ctx, dest, { type: 'sine', freq: 380, endFreq: 760, start: 0, duration: 0.13, gain: 0.22, attack: 0.15 });
+      tone(ctx, dest, { type: 'sine', freq: 520, endFreq: 980, start: 0.16, duration: 0.18, gain: 0.16, attack: 0.15 });
+    },
+  },
+
   pearl: {
     durationSec: 0.62,
     volume: 0.34,

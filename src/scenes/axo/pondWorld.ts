@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '../../ui/motion';
 import { DEPTH } from '../../ui/widgets';
 import { ART_DETAIL, POND_IMAGE, addProp, addTrek } from './axoArt';
 
-const BUBBLE_EVERY_MS = 1400;
+const BUBBLE_EVERY_MS = 1050;
 const BUBBLE_RISE_MS = { min: 5000, max: 7500 };
 const BUBBLE_SCALE = { min: 0.1, max: 0.22 };
 const BUBBLE_TOP = 150;
@@ -41,13 +41,14 @@ export function createPondBackdrop(scene: Phaser.Scene): void {
     tile.setTint(DARK_AREAS.includes(area) ? CAVE_TINT : habitat.tint);
     for (let index = 0; index < 5; index += 1) {
       const x = area * AREA_WIDTH + 32 + index * 83;
-      addProp(scene, habitat.plant, x, 710 + ((area + index) % 3) * 24)
+      const plant = addProp(scene, habitat.plant, x, 710 + ((area + index) % 3) * 24)
         .setOrigin(0.5, 1)
         .setScale(habitat.plant === 'weedTall' ? 0.4 + (index % 2) * 0.14 : 0.3 + (index % 3) * 0.09)
         .setTint(habitat.sceneryTint)
         .setFlipX((area + index) % 2 === 1)
         .setAlpha(0.5)
         .setDepth(DEPTH.backdrop + 0.2);
+      if (habitat.plant === 'weed' || habitat.plant === 'weedTall') swayPlant(scene, plant, area + index);
     }
   }
   if (prefersReducedMotion()) {
@@ -76,10 +77,11 @@ function riseBubble(scene: Phaser.Scene): void {
 
 export function placeDecor(scene: Phaser.Scene, decor: readonly Decor[]): void {
   for (const item of decor) {
-    addProp(scene, item.kind, item.x, item.y)
+    const prop = addProp(scene, item.kind, item.x, item.y)
       .setOrigin(0.5, 1)
       .setFlipX(item.flip)
       .setDepth(item.kind === 'stone' ? WORLD_DEPTH.stone : WORLD_DEPTH.decor);
+    if (item.kind === 'weed' || item.kind === 'weedTall') swayPlant(scene, prop, item.x % 7);
   }
 }
 
@@ -101,4 +103,9 @@ export function placeWalls(scene: Phaser.Scene, gaps: readonly Gap[]): void {
     }
     stops.forEach((gap, index) => stackDown(scene, x, gap.bottom, stops[index + 1]?.top ?? HEIGHT));
   }
+}
+
+function swayPlant(scene: Phaser.Scene, plant: Phaser.GameObjects.Image, phase: number): void {
+  if (prefersReducedMotion()) return;
+  scene.tweens.add({ targets: plant, angle: { from: -3, to: 3 }, duration: 2200 + (phase % 5) * 170, delay: (phase % 4) * 190, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 }
