@@ -16,7 +16,7 @@ try {
       }});
     },reduced?{...seed,position:{x:1830,y:1366}}:seed);
     const tap=async(x,y)=>{const b=await page.locator('canvas').boundingBox();await page.touchscreen.tap(Math.round(b.x+x*b.width/430),Math.round(b.y+y*b.height/932));};
-    const start=async()=>{await page.waitForFunction(()=>window.__axoGame?.scene.isActive('MenuScene'));await page.waitForTimeout(700);await tap(220,795);await page.waitForFunction(()=>window.__axoGame.scene.isActive('AxoScene'));await page.waitForTimeout(400);};
+    const start=async()=>{await page.waitForFunction(()=>window.__axoGame?.scene.isActive('MenuScene')&&window.__axoGame.scene.getScene('MenuScene').cards.at(-1)?.alpha===1);await tap(220,795);await page.waitForFunction(()=>window.__axoGame.scene.isActive('AxoScene'));await page.waitForTimeout(400);};
     await page.goto(url);await start();
     assert.equal(await page.evaluate(()=>!!window.__axoGame.scene.getScene('AxoScene').finale),false);
     if(reduced){

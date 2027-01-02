@@ -16,8 +16,8 @@ try {
     } });
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__axoGame?.scene.isActive('MenuScene'));
-  await page.waitForTimeout(700);
+  const menuReady = () => page.waitForFunction(() => window.__axoGame?.scene.isActive('MenuScene') && window.__axoGame.scene.getScene('MenuScene').cards.at(-1)?.alpha === 1);
+  await menuReady();
   const tap = async (x, y) => {
     const box = await page.locator('canvas').boundingBox();
     await page.touchscreen.tap(Math.round(box.x + x * box.width / 430), Math.round(box.y + y * box.height / 932));
@@ -33,6 +33,7 @@ try {
     'A short phone tap on MENU must return to the menu');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mouse2.axo.trip')));
   assert.ok(saved?.position, 'Leaving saves the pond position');
+  await menuReady();
   await tap(220, 795);
   await page.waitForFunction(() => window.__axoGame.scene.isActive('AxoScene'));
   await page.waitForTimeout(400);
