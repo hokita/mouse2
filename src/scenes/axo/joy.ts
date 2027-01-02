@@ -4,7 +4,7 @@ import { HAPPY_MS, joyPose } from '../../core/axo/joy';
 import type { Point } from '../../core/axo/point';
 import { prefersReducedMotion } from '../../ui/motion';
 import { addProp } from './axoArt';
-import { WORLD_DEPTH } from './pondWorld';
+import { WORLD_DEPTH } from './depths';
 
 /** One bounded burst per reaction, owned and cleaned up by its scene. */
 export function happyBubbles(scene: Phaser.Scene, at: Point, depth = WORLD_DEPTH.player + 1, fixed = false, count = 9): void {

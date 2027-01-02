@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Point } from '../../core/axo/point';
 import { wakeStep } from '../../core/axo/wake';
 import { prefersReducedMotion } from '../../ui/motion';
-import { WORLD_DEPTH } from './pondWorld';
+import { WORLD_DEPTH } from './depths';
 
 const WAKE_POOL = 24;
 const WAKE_MS = 450;

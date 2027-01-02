@@ -1,6 +1,6 @@
 # mouse2
 
-Six small portrait games for a phone, played with one thumb: Dodger, Car Racer, Fish Catch, Big Bite, Sigil and Axo Pond. Axo Pond is made for a five-year-old: tap or drag to swim, no timer and no way to lose.
+Six small portrait games for a phone, played with one thumb: Dodger, Car Racer, Fish Catch, Big Bite, Sigil and Axo Pond. Axo Pond is made for a five-year-old: tap or drag around one open pond, meet companions and discover six landmarks in any order. There are no currents, stage gates, timers or losing. Progress and position save automatically; old stage saves migrate.
 
 Play it at <https://mouse2-0357d0.web.app>.
 
